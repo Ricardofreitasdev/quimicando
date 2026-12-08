@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { AlbumScene } from '../scenes/AlbumScene';
 import { AtomBuilderScene } from '../scenes/AtomBuilderScene';
 import { BondBuilderScene } from '../scenes/BondBuilderScene';
+import { CarbonChainScene } from '../scenes/CarbonChainScene';
 import { BootScene } from '../scenes/BootScene';
 import { LevelSelectScene } from '../scenes/LevelSelectScene';
 import { MenuScene } from '../scenes/MenuScene';
@@ -26,6 +27,7 @@ export const gameConfig: Phaser.Types.Core.GameConfig = {
     LevelSelectScene,
     AtomBuilderScene,
     BondBuilderScene,
+    CarbonChainScene,
     AlbumScene,
   ],
 };

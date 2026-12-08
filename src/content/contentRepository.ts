@@ -2,12 +2,14 @@ import type { ElementDefinition } from '../domain/element/ElementDefinition';
 import type {
   BondLevelDefinition,
   CampaignLevel,
+  CarbonLevelDefinition,
   LevelDefinition,
 } from '../domain/level/LevelDefinition';
 import { locateLevel, type LevelLocation } from '../domain/progression/campaign';
 import elementsData from './elements.json';
 import atomBuilderLevelsData from './levels/atom-builder.json';
 import bondLevelsData from './levels/bonds.json';
+import carbonLevelsData from './levels/carbon.json';
 import ionLevelsData from './levels/ions.json';
 
 // JSON importado tem tipos largos (string); a integridade é garantida por tests/content.
@@ -15,8 +17,9 @@ export const elementDefinitions = elementsData as readonly ElementDefinition[];
 export const atomBuilderLevels = atomBuilderLevelsData as readonly LevelDefinition[];
 export const ionLevels = ionLevelsData as readonly LevelDefinition[];
 export const bondLevels = bondLevelsData as readonly BondLevelDefinition[];
+export const carbonLevels = carbonLevelsData as readonly CarbonLevelDefinition[];
 
-export type CampaignWorldId = 'atoms' | 'ions' | 'bonds';
+export type CampaignWorldId = 'atoms' | 'ions' | 'bonds' | 'carbon';
 
 export interface CampaignWorld {
   readonly id: CampaignWorldId;
@@ -28,6 +31,7 @@ export const campaignWorlds: readonly CampaignWorld[] = [
   { id: 'atoms', levels: atomBuilderLevels },
   { id: 'ions', levels: ionLevels },
   { id: 'bonds', levels: bondLevels },
+  { id: 'carbon', levels: carbonLevels },
 ];
 
 /** Todas as fases da campanha em sequência; o índice da cena é a posição aqui. */

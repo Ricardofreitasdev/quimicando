@@ -80,6 +80,7 @@ Fluxo para uma fase ou mecânica nova: `especialista-gamificacao` desenha, `prof
 - [x] Revisão de gamificação (agente `revisor-gamificacao`) aplicada: jogar primeiro com lições na hora certa, sons sintetizados com mudo, seleção de fases, visuais do Bóris por estrelas, desafio do dia com sequência e proteção semanal, segurar para repetir, painel ao vivo só nas fases 1–7, fase de respiro (hélio-3).
 - [x] Mundo 2 (Íons): 16 fases (cátion, ânion, octeto, isoeletrônicos), 6 lições, pergunta "perde ou ganha elétrons?", feedback de erro por tipo, abas de mundo na seleção de fases. Design em `docs/design/mundo-2-ions.md`.
 - [x] Mundo 3 (Ligações): 16 fases (iônica e covalente, dupla e tripla), notação de Lewis, 6 lições, cena `BondBuilderScene`. Design em `docs/design/mundo-3-ligacoes.md`.
+- [x] Mundo 4 (Química do Carbono): 16 fases de montar cadeia e dar nome (alcanos, alcenos, alcinos, posição, metil), 7 lições, cena `CarbonChainScene`, visuais esmeralda e diamante do Bóris. Design em `docs/design/mundo-4-carbono.md`.
 - [x] Layout retrato (celular em pé): área de design 720×1280, troca automática ao girar (`src/ui/layout.ts`).
 - [x] Deploy: `vercel.json` (Vite, `dist`) e `.env.production` com a URL pública.
 - [ ] MVP polimento: registrar domínio.

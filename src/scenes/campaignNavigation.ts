@@ -4,16 +4,22 @@ import {
   SceneKeys,
   type AtomBuilderSceneData,
   type BondBuilderSceneData,
+  type CarbonChainSceneData,
 } from '../config/sceneKeys';
-import { isBondLevel } from '../domain/level/LevelDefinition';
+import { isBondLevel, isCarbonLevel } from '../domain/level/LevelDefinition';
 import { translate } from '../services/i18n/i18n';
 
-/** Abre a fase da campanha na cena certa: montar átomo/íon ou fazer ligações. */
+/** Abre a fase da campanha na cena certa: átomo/íon, ligações ou cadeia carbônica. */
 export function startCampaignLevel(scene: Phaser.Scene, levelIndex: number): void {
   const level = campaignLevels[levelIndex];
   if (level !== undefined && isBondLevel(level)) {
     const sceneData: BondBuilderSceneData = { levelIndex };
     scene.scene.start(SceneKeys.BondBuilder, sceneData);
+    return;
+  }
+  if (level !== undefined && isCarbonLevel(level)) {
+    const sceneData: CarbonChainSceneData = { levelIndex };
+    scene.scene.start(SceneKeys.CarbonChain, sceneData);
     return;
   }
   const sceneData: AtomBuilderSceneData = { mode: 'campaign', levelIndex };

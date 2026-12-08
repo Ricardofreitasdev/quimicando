@@ -7,6 +7,8 @@ export const mascotSkinIds = [
   'gold',
   'ruby',
   'silver',
+  'emerald',
+  'diamond',
 ] as const;
 
 export type MascotSkinId = (typeof mascotSkinIds)[number];
@@ -19,6 +21,8 @@ export const starsRequiredBySkin: Readonly<Record<MascotSkinId, number>> = {
   gold: 60,
   ruby: 85,
   silver: 105,
+  emerald: 140,
+  diamond: 185,
 };
 
 export function isMascotSkinId(value: unknown): value is MascotSkinId {

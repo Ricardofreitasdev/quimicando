@@ -7,7 +7,8 @@ import {
 } from '../content/contentRepository';
 import { SceneKeys } from '../config/sceneKeys';
 import { fontFamily, themeColors, toColorNumber } from '../config/theme';
-import { isBondLevel, type CampaignLevel } from '../domain/level/LevelDefinition';
+import { formatMolecularFormula } from '../domain/carbon/carbonChain';
+import { isBondLevel, isCarbonLevel, type CampaignLevel } from '../domain/level/LevelDefinition';
 import { firstCampaignIndexOfWorld } from '../domain/progression/campaign';
 import { findNextLockedSkin, starsRequiredBySkin } from '../domain/progression/mascotSkins';
 import {
@@ -210,9 +211,7 @@ export class LevelSelectScene extends Phaser.Scene {
       `${levelIndexInWorld + 1}`,
       { fontFamily, fontSize: '16px', fontStyle: 'bold', color: themeColors.textMuted },
     );
-    const targetLabel = isBondLevel(level)
-      ? level.formula
-      : formatNuclideLabel(level.targetSymbol, level.targetMassNumber, level.targetCharge ?? 0);
+    const targetLabel = describeTargetLabel(level);
     const atomLabel = this.add
       .text(cellX, cellY - 8, isLocked ? '?' : targetLabel, {
         fontFamily,
@@ -259,4 +258,15 @@ export class LevelSelectScene extends Phaser.Scene {
     soundService.playClick();
     startCampaignLevel(this, campaignIndex);
   }
+}
+
+/** Rótulo da fase na grade: núcleo (Mundos 1 e 2) ou fórmula (Mundos 3 e 4). */
+function describeTargetLabel(level: CampaignLevel): string {
+  if (isBondLevel(level)) {
+    return level.formula;
+  }
+  if (isCarbonLevel(level)) {
+    return formatMolecularFormula(level.structure);
+  }
+  return formatNuclideLabel(level.targetSymbol, level.targetMassNumber, level.targetCharge ?? 0);
 }

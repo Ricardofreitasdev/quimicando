@@ -3,6 +3,7 @@ import {
   atomBuilderLevels,
   bondLevels,
   campaignLevels,
+  carbonLevels,
   elementDefinitions,
   findElementBySymbol,
   getElementBySymbol,
@@ -18,7 +19,15 @@ import {
   countElectronsToCompleteShell,
   countValenceElectrons,
 } from '../../src/domain/bond/valence';
+import {
+  countHydrogens,
+  formatHydrocarbonName,
+  listCarbonNeighbors,
+  nameLinearHydrocarbon,
+  type NamingVocabulary,
+} from '../../src/domain/carbon/carbonChain';
 import { lessonIds } from '../../src/domain/level/LevelDefinition';
+import portugueseTexts from '../../src/services/i18n/pt-BR.json';
 import { getTargetComposition } from '../../src/domain/level/evaluateAttempt';
 
 const validPresentations = ['tile', 'notation'];
@@ -172,5 +181,94 @@ describe('fases de ligação (Mundo 3)', () => {
       }
     }
     expect(evaluateMolecule(capacities, bonds)).toEqual({ kind: 'complete' });
+  });
+});
+
+const portugueseVocabulary: NamingVocabulary = {
+  prefixes: [
+    portugueseTexts['carbon.prefix.one'],
+    portugueseTexts['carbon.prefix.two'],
+    portugueseTexts['carbon.prefix.three'],
+    portugueseTexts['carbon.prefix.four'],
+    portugueseTexts['carbon.prefix.five'],
+    portugueseTexts['carbon.prefix.six'],
+  ],
+  infixes: {
+    none: portugueseTexts['carbon.infix.none'],
+    double: portugueseTexts['carbon.infix.double'],
+    triple: portugueseTexts['carbon.infix.triple'],
+  },
+  suffix: portugueseTexts['carbon.suffix'],
+};
+
+/** Mesma grade da cena: 7 colunas e 3 linhas; a montagem começa na coluna 1. */
+const maximumChainWidth = 6;
+const maximumChainHeight = 3;
+
+describe('fases de química do carbono (Mundo 4)', () => {
+  it.each(carbonLevels.map((level) => [level.id, level] as const))(
+    '%s tem textos, lições válidas e uma cadeia possível',
+    (_, level) => {
+      expect(['build', 'name']).toContain(level.task);
+      expect(level.name['pt-BR'] && level.name.en).toBeTruthy();
+      expect(level.curiosity['pt-BR'] && level.curiosity.en).toBeTruthy();
+      for (const lessonId of level.lessonIds ?? []) {
+        expect(lessonIds).toContain(lessonId);
+      }
+      const { carbons, bonds } = level.structure;
+      expect(carbons.length).toBeGreaterThanOrEqual(1);
+      expect(carbons.length).toBeLessThanOrEqual(6);
+      expect(bonds).toHaveLength(carbons.length - 1);
+      const cellKeys = carbons.map((carbon) => `${carbon.column},${carbon.row}`);
+      expect(new Set(cellKeys).size).toBe(carbons.length);
+      const columns = carbons.map((carbon) => carbon.column);
+      const rows = carbons.map((carbon) => carbon.row);
+      expect(Math.max(...columns) - Math.min(...columns) + 1).toBeLessThanOrEqual(
+        maximumChainWidth,
+      );
+      expect(Math.max(...rows) - Math.min(...rows) + 1).toBeLessThanOrEqual(maximumChainHeight);
+      for (const bond of bonds) {
+        const first = carbons[bond.firstCarbonIndex];
+        const second = carbons[bond.secondCarbonIndex];
+        expect(first && second).toBeTruthy();
+        const distance =
+          Math.abs((first?.column ?? 0) - (second?.column ?? 0)) +
+          Math.abs((first?.row ?? 0) - (second?.row ?? 0));
+        expect(distance, 'ligação só entre casas vizinhas').toBe(1);
+      }
+      carbons.forEach((_carbon, carbonIndex) => {
+        expect(countHydrogens(level.structure, carbonIndex)).toBeGreaterThanOrEqual(0);
+      });
+      const reachable = new Set([0]);
+      const pending = [0];
+      while (pending.length > 0) {
+        const carbonIndex = pending.pop() ?? 0;
+        for (const neighborIndex of listCarbonNeighbors(level.structure, carbonIndex)) {
+          if (!reachable.has(neighborIndex)) {
+            reachable.add(neighborIndex);
+            pending.push(neighborIndex);
+          }
+        }
+      }
+      expect(reachable.size, 'cadeia conectada').toBe(carbons.length);
+    },
+  );
+
+  it.each(carbonLevels.map((level) => [level.id, level] as const))(
+    '%s tem o nome IUPAC que a regra gera',
+    (_, level) => {
+      const generatedName = nameLinearHydrocarbon(level.structure);
+      if (generatedName === undefined) {
+        expect(level.task, 'fase de dar nome precisa de cadeia normal').toBe('build');
+        expect(level.name['pt-BR']).toMatch(/^metil/);
+        return;
+      }
+      expect(formatHydrocarbonName(generatedName, portugueseVocabulary)).toBe(level.name['pt-BR']);
+    },
+  );
+
+  it('começa por um tutorial de montar', () => {
+    expect(carbonLevels[0]?.task).toBe('build');
+    expect(carbonLevels[0]?.isTutorial).toBe(true);
   });
 });

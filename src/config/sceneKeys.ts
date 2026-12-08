@@ -5,6 +5,7 @@ export const SceneKeys = {
   LevelSelect: 'LevelSelectScene',
   AtomBuilder: 'AtomBuilderScene',
   BondBuilder: 'BondBuilderScene',
+  CarbonChain: 'CarbonChainScene',
   Album: 'AlbumScene',
 } as const;
 
@@ -18,5 +19,9 @@ export interface ParticleIntroSceneData {
 }
 
 export interface BondBuilderSceneData {
+  readonly levelIndex: number;
+}
+
+export interface CarbonChainSceneData {
   readonly levelIndex: number;
 }

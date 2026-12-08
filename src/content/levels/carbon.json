@@ -1,0 +1,836 @@
+[
+  {
+    "kind": "carbon",
+    "id": "carbon-01",
+    "task": "build",
+    "name": {
+      "pt-BR": "etano",
+      "en": "ethane"
+    },
+    "curiosity": {
+      "pt-BR": "O etano vem junto com o metano no gás natural e vira matéria-prima de plásticos.",
+      "en": "Ethane comes along with methane in natural gas and is a raw material for plastics."
+    },
+    "structure": {
+      "carbons": [
+        {
+          "column": 0,
+          "row": 1
+        },
+        {
+          "column": 1,
+          "row": 1
+        }
+      ],
+      "bonds": [
+        {
+          "firstCarbonIndex": 0,
+          "secondCarbonIndex": 1,
+          "order": 1
+        }
+      ]
+    },
+    "intro": {
+      "pt-BR": "Ligue dois carbonos. Os hidrogênios aparecem sozinhos.",
+      "en": "Link two carbons. The hydrogens appear on their own."
+    },
+    "isTutorial": true,
+    "lessonIds": ["carbonTetravalence", "hydrocarbon"]
+  },
+  {
+    "kind": "carbon",
+    "id": "carbon-02",
+    "task": "build",
+    "name": {
+      "pt-BR": "propano",
+      "en": "propane"
+    },
+    "curiosity": {
+      "pt-BR": "O gás de cozinha (GLP) é uma mistura de propano e butano.",
+      "en": "Cooking gas (LPG) is a mixture of propane and butane."
+    },
+    "structure": {
+      "carbons": [
+        {
+          "column": 0,
+          "row": 1
+        },
+        {
+          "column": 1,
+          "row": 1
+        },
+        {
+          "column": 2,
+          "row": 1
+        }
+      ],
+      "bonds": [
+        {
+          "firstCarbonIndex": 0,
+          "secondCarbonIndex": 1,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 1,
+          "secondCarbonIndex": 2,
+          "order": 1
+        }
+      ]
+    },
+    "intro": {
+      "pt-BR": "Prop = 3 carbonos, an = só ligações simples.",
+      "en": "Prop = 3 carbons, an = single bonds only."
+    }
+  },
+  {
+    "kind": "carbon",
+    "id": "carbon-03",
+    "task": "build",
+    "name": {
+      "pt-BR": "butano",
+      "en": "butane"
+    },
+    "curiosity": {
+      "pt-BR": "O butano é o combustível do isqueiro: sob pressão, ele fica líquido dentro dele.",
+      "en": "Butane fuels lighters: under pressure it stays liquid inside them."
+    },
+    "structure": {
+      "carbons": [
+        {
+          "column": 0,
+          "row": 1
+        },
+        {
+          "column": 1,
+          "row": 1
+        },
+        {
+          "column": 2,
+          "row": 1
+        },
+        {
+          "column": 3,
+          "row": 1
+        }
+      ],
+      "bonds": [
+        {
+          "firstCarbonIndex": 0,
+          "secondCarbonIndex": 1,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 1,
+          "secondCarbonIndex": 2,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 2,
+          "secondCarbonIndex": 3,
+          "order": 1
+        }
+      ]
+    },
+    "intro": {
+      "pt-BR": "But = 4 carbonos. Monte a fila!",
+      "en": "But = 4 carbons. Build the row!"
+    }
+  },
+  {
+    "kind": "carbon",
+    "id": "carbon-04",
+    "task": "name",
+    "name": {
+      "pt-BR": "pentano",
+      "en": "pentane"
+    },
+    "curiosity": {
+      "pt-BR": "O pentano ferve a 36 °C, quase a temperatura do corpo: some rapidinho no ar.",
+      "en": "Pentane boils at 36 °C, close to body temperature: it vanishes into the air fast."
+    },
+    "structure": {
+      "carbons": [
+        {
+          "column": 0,
+          "row": 1
+        },
+        {
+          "column": 1,
+          "row": 1
+        },
+        {
+          "column": 2,
+          "row": 1
+        },
+        {
+          "column": 3,
+          "row": 1
+        },
+        {
+          "column": 4,
+          "row": 1
+        }
+      ],
+      "bonds": [
+        {
+          "firstCarbonIndex": 0,
+          "secondCarbonIndex": 1,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 1,
+          "secondCarbonIndex": 2,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 2,
+          "secondCarbonIndex": 3,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 3,
+          "secondCarbonIndex": 4,
+          "order": 1
+        }
+      ]
+    },
+    "intro": {
+      "pt-BR": "Agora o contrário: conte os carbonos e monte o nome.",
+      "en": "Now the other way round: count the carbons and build the name."
+    },
+    "lessonIds": ["nomenclature"]
+  },
+  {
+    "kind": "carbon",
+    "id": "carbon-05",
+    "task": "name",
+    "name": {
+      "pt-BR": "hexano",
+      "en": "hexane"
+    },
+    "curiosity": {
+      "pt-BR": "O hexano é o solvente que tira o óleo dos grãos de soja.",
+      "en": "Hexane is the solvent that pulls the oil out of soybeans."
+    },
+    "structure": {
+      "carbons": [
+        {
+          "column": 0,
+          "row": 1
+        },
+        {
+          "column": 1,
+          "row": 1
+        },
+        {
+          "column": 2,
+          "row": 1
+        },
+        {
+          "column": 3,
+          "row": 1
+        },
+        {
+          "column": 4,
+          "row": 1
+        },
+        {
+          "column": 5,
+          "row": 1
+        }
+      ],
+      "bonds": [
+        {
+          "firstCarbonIndex": 0,
+          "secondCarbonIndex": 1,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 1,
+          "secondCarbonIndex": 2,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 2,
+          "secondCarbonIndex": 3,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 3,
+          "secondCarbonIndex": 4,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 4,
+          "secondCarbonIndex": 5,
+          "order": 1
+        }
+      ]
+    },
+    "intro": {
+      "pt-BR": "Conte com calma: quantos carbonos?",
+      "en": "Count carefully: how many carbons?"
+    }
+  },
+  {
+    "kind": "carbon",
+    "id": "carbon-06",
+    "task": "build",
+    "name": {
+      "pt-BR": "eteno",
+      "en": "ethene"
+    },
+    "curiosity": {
+      "pt-BR": "O eteno é um hormônio das plantas: é ele que faz as frutas amadurecerem.",
+      "en": "Ethene is a plant hormone: it is what makes fruit ripen."
+    },
+    "structure": {
+      "carbons": [
+        {
+          "column": 0,
+          "row": 1
+        },
+        {
+          "column": 1,
+          "row": 1
+        }
+      ],
+      "bonds": [
+        {
+          "firstCarbonIndex": 0,
+          "secondCarbonIndex": 1,
+          "order": 2
+        }
+      ]
+    },
+    "intro": {
+      "pt-BR": "Toque na ligação entre os carbonos para virar dupla.",
+      "en": "Tap the bond between the carbons to make it double."
+    },
+    "lessonIds": ["alkene"]
+  },
+  {
+    "kind": "carbon",
+    "id": "carbon-07",
+    "task": "name",
+    "name": {
+      "pt-BR": "propeno",
+      "en": "propene"
+    },
+    "curiosity": {
+      "pt-BR": "O propeno vira polipropileno, o plástico de potes, tampas e para-choques.",
+      "en": "Propene becomes polypropylene, the plastic of tubs, caps and bumpers."
+    },
+    "structure": {
+      "carbons": [
+        {
+          "column": 0,
+          "row": 1
+        },
+        {
+          "column": 1,
+          "row": 1
+        },
+        {
+          "column": 2,
+          "row": 1
+        }
+      ],
+      "bonds": [
+        {
+          "firstCarbonIndex": 0,
+          "secondCarbonIndex": 1,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 1,
+          "secondCarbonIndex": 2,
+          "order": 2
+        }
+      ]
+    },
+    "intro": {
+      "pt-BR": "Tem dupla aqui. Qual infixo?",
+      "en": "There is a double bond. Which infix?"
+    }
+  },
+  {
+    "kind": "carbon",
+    "id": "carbon-08",
+    "task": "build",
+    "name": {
+      "pt-BR": "etino",
+      "en": "ethyne"
+    },
+    "curiosity": {
+      "pt-BR": "O etino (acetileno) queima no maçarico a mais de 3.000 °C, o bastante para cortar aço.",
+      "en": "Ethyne (acetylene) burns in welding torches above 3,000 °C, enough to cut steel."
+    },
+    "structure": {
+      "carbons": [
+        {
+          "column": 0,
+          "row": 1
+        },
+        {
+          "column": 1,
+          "row": 1
+        }
+      ],
+      "bonds": [
+        {
+          "firstCarbonIndex": 0,
+          "secondCarbonIndex": 1,
+          "order": 3
+        }
+      ]
+    },
+    "intro": {
+      "pt-BR": "In = tripla. Toque na ligação até ter 3 traços.",
+      "en": "In = triple. Tap the bond until it has 3 lines."
+    },
+    "lessonIds": ["alkyne"]
+  },
+  {
+    "kind": "carbon",
+    "id": "carbon-09",
+    "task": "name",
+    "name": {
+      "pt-BR": "metano",
+      "en": "methane"
+    },
+    "curiosity": {
+      "pt-BR": "O metano é o principal gás do gás natural e também sai no arroto dos bois.",
+      "en": "Methane is the main gas in natural gas, and cattle burp it out too."
+    },
+    "structure": {
+      "carbons": [
+        {
+          "column": 0,
+          "row": 1
+        }
+      ],
+      "bonds": []
+    },
+    "intro": {
+      "pt-BR": "Esse é rapidinho: um carbono só.",
+      "en": "This one is quick: a single carbon."
+    }
+  },
+  {
+    "kind": "carbon",
+    "id": "carbon-10",
+    "task": "build",
+    "name": {
+      "pt-BR": "but-1-eno",
+      "en": "but-1-ene"
+    },
+    "curiosity": {
+      "pt-BR": "But-1-eno e but-2-eno têm a mesma fórmula, C₄H₈: são isômeros, só muda o lugar da dupla.",
+      "en": "But-1-ene and but-2-ene share the formula C₄H₈: they are isomers, only the double bond moves."
+    },
+    "structure": {
+      "carbons": [
+        {
+          "column": 0,
+          "row": 1
+        },
+        {
+          "column": 1,
+          "row": 1
+        },
+        {
+          "column": 2,
+          "row": 1
+        },
+        {
+          "column": 3,
+          "row": 1
+        }
+      ],
+      "bonds": [
+        {
+          "firstCarbonIndex": 0,
+          "secondCarbonIndex": 1,
+          "order": 2
+        },
+        {
+          "firstCarbonIndex": 1,
+          "secondCarbonIndex": 2,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 2,
+          "secondCarbonIndex": 3,
+          "order": 1
+        }
+      ]
+    },
+    "intro": {
+      "pt-BR": "O 1 diz onde fica a dupla: entre o carbono 1 e o 2.",
+      "en": "The 1 says where the double bond is: between carbons 1 and 2."
+    },
+    "lessonIds": ["unsaturationPosition"]
+  },
+  {
+    "kind": "carbon",
+    "id": "carbon-11",
+    "task": "name",
+    "name": {
+      "pt-BR": "but-2-eno",
+      "en": "but-2-ene"
+    },
+    "curiosity": {
+      "pt-BR": "O but-2-eno tem duas formas, cis e trans, com os CH₃ do mesmo lado ou em lados opostos.",
+      "en": "But-2-ene comes in two forms, cis and trans, with the CH₃ groups on the same or opposite sides."
+    },
+    "structure": {
+      "carbons": [
+        {
+          "column": 0,
+          "row": 1
+        },
+        {
+          "column": 1,
+          "row": 1
+        },
+        {
+          "column": 2,
+          "row": 1
+        },
+        {
+          "column": 3,
+          "row": 1
+        }
+      ],
+      "bonds": [
+        {
+          "firstCarbonIndex": 0,
+          "secondCarbonIndex": 1,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 1,
+          "secondCarbonIndex": 2,
+          "order": 2
+        },
+        {
+          "firstCarbonIndex": 2,
+          "secondCarbonIndex": 3,
+          "order": 1
+        }
+      ]
+    },
+    "intro": {
+      "pt-BR": "Agora o nome leva número: onde começa a dupla?",
+      "en": "Now the name needs a number: where does the double bond start?"
+    }
+  },
+  {
+    "kind": "carbon",
+    "id": "carbon-12",
+    "task": "build",
+    "name": {
+      "pt-BR": "pent-2-ino",
+      "en": "pent-2-yne"
+    },
+    "curiosity": {
+      "pt-BR": "Em volta da tripla, os átomos ficam em linha reta: a geometria é linear.",
+      "en": "Around a triple bond the atoms line up straight: the geometry is linear."
+    },
+    "structure": {
+      "carbons": [
+        {
+          "column": 0,
+          "row": 1
+        },
+        {
+          "column": 1,
+          "row": 1
+        },
+        {
+          "column": 2,
+          "row": 1
+        },
+        {
+          "column": 3,
+          "row": 1
+        },
+        {
+          "column": 4,
+          "row": 1
+        }
+      ],
+      "bonds": [
+        {
+          "firstCarbonIndex": 0,
+          "secondCarbonIndex": 1,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 1,
+          "secondCarbonIndex": 2,
+          "order": 3
+        },
+        {
+          "firstCarbonIndex": 2,
+          "secondCarbonIndex": 3,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 3,
+          "secondCarbonIndex": 4,
+          "order": 1
+        }
+      ]
+    },
+    "intro": {
+      "pt-BR": "5 carbonos e uma tripla que começa no carbono 2.",
+      "en": "5 carbons and a triple bond starting at carbon 2."
+    }
+  },
+  {
+    "kind": "carbon",
+    "id": "carbon-13",
+    "task": "build",
+    "name": {
+      "pt-BR": "metilpropano",
+      "en": "methylpropane"
+    },
+    "curiosity": {
+      "pt-BR": "O metilpropano (isobutano) tem a fórmula do butano, C₄H₁₀, e é o gás de muitas geladeiras.",
+      "en": "Methylpropane (isobutane) has butane's formula, C₄H₁₀, and is the gas in many fridges."
+    },
+    "structure": {
+      "carbons": [
+        {
+          "column": 0,
+          "row": 1
+        },
+        {
+          "column": 1,
+          "row": 1
+        },
+        {
+          "column": 2,
+          "row": 1
+        },
+        {
+          "column": 1,
+          "row": 0
+        }
+      ],
+      "bonds": [
+        {
+          "firstCarbonIndex": 0,
+          "secondCarbonIndex": 1,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 1,
+          "secondCarbonIndex": 2,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 1,
+          "secondCarbonIndex": 3,
+          "order": 1
+        }
+      ]
+    },
+    "intro": {
+      "pt-BR": "Uma fila de 3 carbonos com um galho de 1 carbono no meio.",
+      "en": "A row of 3 carbons with a 1-carbon branch in the middle."
+    },
+    "lessonIds": ["branchedChain"]
+  },
+  {
+    "kind": "carbon",
+    "id": "carbon-14",
+    "task": "build",
+    "name": {
+      "pt-BR": "metilbutano",
+      "en": "methylbutane"
+    },
+    "curiosity": {
+      "pt-BR": "O metilbutano (isopentano) está na gasolina e ajuda o motor a pegar no frio.",
+      "en": "Methylbutane (isopentane) is in gasoline and helps engines start in the cold."
+    },
+    "structure": {
+      "carbons": [
+        {
+          "column": 0,
+          "row": 1
+        },
+        {
+          "column": 1,
+          "row": 1
+        },
+        {
+          "column": 2,
+          "row": 1
+        },
+        {
+          "column": 3,
+          "row": 1
+        },
+        {
+          "column": 1,
+          "row": 0
+        }
+      ],
+      "bonds": [
+        {
+          "firstCarbonIndex": 0,
+          "secondCarbonIndex": 1,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 1,
+          "secondCarbonIndex": 2,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 2,
+          "secondCarbonIndex": 3,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 1,
+          "secondCarbonIndex": 4,
+          "order": 1
+        }
+      ]
+    },
+    "intro": {
+      "pt-BR": "Fila de 4 carbonos (but) e um galho metil.",
+      "en": "A row of 4 carbons (but) and a methyl branch."
+    }
+  },
+  {
+    "kind": "carbon",
+    "id": "carbon-15",
+    "task": "name",
+    "name": {
+      "pt-BR": "hex-1-eno",
+      "en": "hex-1-ene"
+    },
+    "curiosity": {
+      "pt-BR": "O hex-1-eno é misturado ao eteno para fazer filmes plásticos mais resistentes.",
+      "en": "Hex-1-ene is mixed with ethene to make tougher plastic films."
+    },
+    "structure": {
+      "carbons": [
+        {
+          "column": 0,
+          "row": 1
+        },
+        {
+          "column": 1,
+          "row": 1
+        },
+        {
+          "column": 2,
+          "row": 1
+        },
+        {
+          "column": 3,
+          "row": 1
+        },
+        {
+          "column": 4,
+          "row": 1
+        },
+        {
+          "column": 5,
+          "row": 1
+        }
+      ],
+      "bonds": [
+        {
+          "firstCarbonIndex": 0,
+          "secondCarbonIndex": 1,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 1,
+          "secondCarbonIndex": 2,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 2,
+          "secondCarbonIndex": 3,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 3,
+          "secondCarbonIndex": 4,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 4,
+          "secondCarbonIndex": 5,
+          "order": 2
+        }
+      ]
+    },
+    "intro": {
+      "pt-BR": "Cuidado com a ponta por onde você começa a contar!",
+      "en": "Careful which end you start counting from!"
+    }
+  },
+  {
+    "kind": "carbon",
+    "id": "carbon-16",
+    "task": "build",
+    "name": {
+      "pt-BR": "metilpropeno",
+      "en": "methylpropene"
+    },
+    "curiosity": {
+      "pt-BR": "O metilpropeno (isobutileno) vira borracha butílica, a das câmaras de ar e das bolas de basquete.",
+      "en": "Methylpropene (isobutylene) becomes butyl rubber, used in inner tubes and basketballs."
+    },
+    "structure": {
+      "carbons": [
+        {
+          "column": 0,
+          "row": 1
+        },
+        {
+          "column": 1,
+          "row": 1
+        },
+        {
+          "column": 2,
+          "row": 1
+        },
+        {
+          "column": 1,
+          "row": 0
+        }
+      ],
+      "bonds": [
+        {
+          "firstCarbonIndex": 0,
+          "secondCarbonIndex": 1,
+          "order": 2
+        },
+        {
+          "firstCarbonIndex": 1,
+          "secondCarbonIndex": 2,
+          "order": 1
+        },
+        {
+          "firstCarbonIndex": 1,
+          "secondCarbonIndex": 3,
+          "order": 1
+        }
+      ]
+    },
+    "intro": {
+      "pt-BR": "Desafio final: galho e dupla na mesma molécula.",
+      "en": "Final challenge: a branch and a double bond in one molecule."
+    }
+  }
+]

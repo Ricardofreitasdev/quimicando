@@ -28,7 +28,7 @@ import {
   particleBuildOrder,
   type ParticleCountKey,
 } from '../domain/level/guideSteps';
-import { isBondLevel, type LevelDefinition } from '../domain/level/LevelDefinition';
+import { isAtomLevel, type LevelDefinition } from '../domain/level/LevelDefinition';
 import {
   isLevelCompleted,
   recordElementDiscovery,
@@ -213,7 +213,7 @@ export class AtomBuilderScene extends Phaser.Scene {
   private findCampaignLevel(requestedIndex: number): LevelDefinition {
     this.levelIndex = Phaser.Math.Clamp(requestedIndex, 0, campaignLevels.length - 1);
     const level = campaignLevels[this.levelIndex];
-    if (level === undefined || isBondLevel(level)) {
+    if (level === undefined || !isAtomLevel(level)) {
       throw new Error(`Fase inexistente: índice ${this.levelIndex}`);
     }
     return level;

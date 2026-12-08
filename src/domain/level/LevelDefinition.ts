@@ -1,4 +1,5 @@
 import type { LocalizedText } from '../../config/locales';
+import type { CarbonChain } from '../carbon/carbonChain';
 
 /**
  * tile: cartão da tabela periódica (Z, símbolo, nome) + A.
@@ -37,6 +38,13 @@ export const lessonIds = [
   'covalentBond',
   'covalentValence',
   'multipleBond',
+  'carbonTetravalence',
+  'hydrocarbon',
+  'nomenclature',
+  'alkene',
+  'alkyne',
+  'unsaturationPosition',
+  'branchedChain',
 ] as const;
 
 export type LessonId = (typeof lessonIds)[number];
@@ -84,8 +92,36 @@ export interface BondLevelDefinition {
   readonly lessonIds?: readonly LessonId[];
 }
 
-export type CampaignLevel = LevelDefinition | BondLevelDefinition;
+/**
+ * build: o jogador recebe o nome e monta a cadeia.
+ * name: o jogador vê a cadeia e monta o nome (prefixo, posição e infixo).
+ */
+export type CarbonTask = 'build' | 'name';
+
+/** Fase de química do carbono (Mundo 4): hidrocarbonetos e nomenclatura. */
+export interface CarbonLevelDefinition {
+  readonly kind: 'carbon';
+  readonly id: string;
+  readonly task: CarbonTask;
+  readonly name: LocalizedText;
+  readonly curiosity: LocalizedText;
+  /** A cadeia certa. Na tarefa name, é desenhada como está aqui na grade. */
+  readonly structure: CarbonChain;
+  readonly isTutorial?: boolean;
+  readonly intro?: LocalizedText;
+  readonly lessonIds?: readonly LessonId[];
+}
+
+export type CampaignLevel = LevelDefinition | BondLevelDefinition | CarbonLevelDefinition;
 
 export function isBondLevel(level: CampaignLevel): level is BondLevelDefinition {
   return level.kind === 'bond';
+}
+
+export function isCarbonLevel(level: CampaignLevel): level is CarbonLevelDefinition {
+  return level.kind === 'carbon';
+}
+
+export function isAtomLevel(level: CampaignLevel): level is LevelDefinition {
+  return level.kind === undefined || level.kind === 'atom';
 }

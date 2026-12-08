@@ -12,12 +12,14 @@ describe('mascotSkins', () => {
     expect(listUnlockedSkins(12)).toEqual(['classic', 'lime']);
     expect(listUnlockedSkins(72)).toHaveLength(5);
     expect(listUnlockedSkins(120)).toHaveLength(7);
+    expect(listUnlockedSkins(216)).toHaveLength(9);
   });
 
   it('indica o próximo visual a liberar', () => {
     expect(findNextLockedSkin(0)).toBe('lime');
     expect(findNextLockedSkin(72)).toBe('ruby');
-    expect(findNextLockedSkin(120)).toBeUndefined();
+    expect(findNextLockedSkin(120)).toBe('emerald');
+    expect(findNextLockedSkin(185)).toBeUndefined();
   });
 
   it('alterna só entre os liberados', () => {

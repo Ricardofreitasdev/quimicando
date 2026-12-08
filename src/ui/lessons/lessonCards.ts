@@ -28,7 +28,14 @@ type ConceptIllustration =
   | 'ionicFormula'
   | 'sharedPair'
   | 'covalentValence'
-  | 'multipleBonds';
+  | 'multipleBonds'
+  | 'methaneStructure'
+  | 'condensedChains'
+  | 'prefixTable'
+  | 'etheneFormula'
+  | 'ethyneFormula'
+  | 'buteneIsomers'
+  | 'methylpropane';
 
 interface IllustrationRow {
   readonly text: string;
@@ -230,6 +237,62 @@ export const lessonCards: Readonly<Record<LessonCardId, LessonCard>> = {
     paragraphKeys: ['lesson.multipleBond.definition', 'lesson.multipleBond.tip'],
     mascotKey: 'mascot.lesson.multipleBond',
     mascotMood: 'celebrating',
+  },
+  carbonTetravalence: {
+    kind: 'concept',
+    illustration: 'methaneStructure',
+    titleKey: 'lesson.carbonTetravalence.title',
+    paragraphKeys: ['lesson.carbonTetravalence.definition', 'lesson.carbonTetravalence.chain'],
+    mascotKey: 'mascot.lesson.carbonTetravalence',
+    mascotMood: 'happy',
+  },
+  hydrocarbon: {
+    kind: 'concept',
+    illustration: 'condensedChains',
+    titleKey: 'lesson.hydrocarbon.title',
+    paragraphKeys: ['lesson.hydrocarbon.definition', 'lesson.hydrocarbon.condensed'],
+    mascotKey: 'mascot.lesson.hydrocarbon',
+    mascotMood: 'curious',
+  },
+  nomenclature: {
+    kind: 'concept',
+    illustration: 'prefixTable',
+    titleKey: 'lesson.nomenclature.title',
+    paragraphKeys: ['lesson.nomenclature.rule', 'lesson.nomenclature.infix'],
+    mascotKey: 'mascot.lesson.nomenclature',
+    mascotMood: 'happy',
+  },
+  alkene: {
+    kind: 'concept',
+    illustration: 'etheneFormula',
+    titleKey: 'lesson.alkene.title',
+    paragraphKeys: ['lesson.alkene.definition', 'lesson.alkene.hydrogen'],
+    mascotKey: 'mascot.lesson.alkene',
+    mascotMood: 'happy',
+  },
+  alkyne: {
+    kind: 'concept',
+    illustration: 'ethyneFormula',
+    titleKey: 'lesson.alkyne.title',
+    paragraphKeys: ['lesson.alkyne.definition', 'lesson.alkyne.hydrogen'],
+    mascotKey: 'mascot.lesson.alkyne',
+    mascotMood: 'celebrating',
+  },
+  unsaturationPosition: {
+    kind: 'concept',
+    illustration: 'buteneIsomers',
+    titleKey: 'lesson.unsaturationPosition.title',
+    paragraphKeys: ['lesson.unsaturationPosition.rule', 'lesson.unsaturationPosition.lowest'],
+    mascotKey: 'mascot.lesson.unsaturationPosition',
+    mascotMood: 'curious',
+  },
+  branchedChain: {
+    kind: 'concept',
+    illustration: 'methylpropane',
+    titleKey: 'lesson.branchedChain.title',
+    paragraphKeys: ['lesson.branchedChain.rule', 'lesson.branchedChain.naming'],
+    mascotKey: 'mascot.lesson.branchedChain',
+    mascotMood: 'happy',
   },
 };
 
@@ -545,7 +608,103 @@ export class LessonCardRenderer {
             fontSize: 20,
           },
         ]);
+      case 'methaneStructure':
+        return this.createStackedFormula(
+          'H\n|\nH — C — H\n|\nH',
+          translate('lesson.carbonTetravalence.caption'),
+        );
+      case 'condensedChains':
+        return this.createTextRows([
+          { text: 'CH₄', color: themeColors.highlight, fontSize: 40 },
+          { text: 'CH₃–CH₃', color: themeColors.primary, fontSize: 34 },
+          { text: 'CH₃–CH₂–CH₃', color: themeColors.primary, fontSize: 30 },
+          {
+            text: translate('lesson.hydrocarbon.caption'),
+            color: themeColors.success,
+            fontSize: 22,
+          },
+        ]);
+      case 'prefixTable':
+        return this.createTextRows([
+          {
+            text: translate('lesson.nomenclature.rowOne'),
+            color: themeColors.primary,
+            fontSize: 28,
+          },
+          {
+            text: translate('lesson.nomenclature.rowTwo'),
+            color: themeColors.primary,
+            fontSize: 28,
+          },
+          {
+            text: translate('lesson.nomenclature.rowThree'),
+            color: themeColors.primary,
+            fontSize: 28,
+          },
+          {
+            text: translate('lesson.nomenclature.example'),
+            color: themeColors.success,
+            fontSize: 28,
+          },
+        ]);
+      case 'etheneFormula':
+        return this.createTextRows([
+          { text: 'CH₂=CH₂', color: themeColors.highlight, fontSize: 46 },
+          { text: translate('lesson.alkene.example'), color: themeColors.primary, fontSize: 32 },
+          { text: translate('lesson.alkene.caption'), color: themeColors.success, fontSize: 24 },
+        ]);
+      case 'ethyneFormula':
+        return this.createTextRows([
+          { text: 'CH≡CH', color: themeColors.highlight, fontSize: 46 },
+          { text: translate('lesson.alkyne.example'), color: themeColors.primary, fontSize: 32 },
+          { text: translate('lesson.alkyne.caption'), color: themeColors.success, fontSize: 24 },
+        ]);
+      case 'buteneIsomers':
+        return this.createTextRows([
+          { text: '¹CH₂=²CH–³CH₂–⁴CH₃', color: themeColors.highlight, fontSize: 26 },
+          {
+            text: translate('lesson.unsaturationPosition.firstName'),
+            color: themeColors.success,
+            fontSize: 26,
+          },
+          { text: '¹CH₃–²CH=³CH–⁴CH₃', color: themeColors.highlight, fontSize: 26 },
+          {
+            text: translate('lesson.unsaturationPosition.secondName'),
+            color: themeColors.success,
+            fontSize: 26,
+          },
+        ]);
+      case 'methylpropane':
+        return this.createStackedFormula(
+          'CH₃\n|\nCH₃–CH–CH₃',
+          translate('lesson.branchedChain.caption'),
+        );
     }
+  }
+
+  /** Fórmula estrutural em várias linhas (ligações verticais com |) e uma legenda embaixo. */
+  private createStackedFormula(formula: string, caption: string): Phaser.GameObjects.GameObject[] {
+    const { illustrationX, illustrationY } = this.geometry;
+    return [
+      this.scene.add
+        .text(illustrationX, illustrationY - 30, formula, {
+          fontFamily,
+          fontSize: '34px',
+          fontStyle: 'bold',
+          color: themeColors.highlight,
+          align: 'center',
+          lineSpacing: -4,
+        })
+        .setOrigin(0.5),
+      this.scene.add
+        .text(illustrationX, illustrationY + 125, caption, {
+          fontFamily,
+          fontSize: '24px',
+          fontStyle: 'bold',
+          color: themeColors.success,
+        })
+        .setOrigin(0.5),
+    ];
   }
 
   /** Linhas de texto centradas na área da ilustração, de cima para baixo. */
