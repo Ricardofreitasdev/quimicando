@@ -25,6 +25,45 @@ export class SynthesizedSoundService implements SoundService {
 
   constructor(initiallyMuted: boolean) {
     this.muted = initiallyMuted;
+    this.unlockOnFirstTouch();
+  }
+
+  /**
+   * iPhone: o áudio só destrava dentro do próprio evento de toque do navegador, e o
+   * Phaser processa o toque depois, no loop do jogo. Por isso destravamos aqui, no
+   * evento nativo, tocando um buffer mudo. O tipo de sessão "playback" faz o som
+   * tocar mesmo com a chave de silencioso do iPhone ligada (iOS 17+).
+   */
+  private unlockOnFirstTouch(): void {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    const audioSession = (navigator as Navigator & { audioSession?: { type: string } })
+      .audioSession;
+    if (audioSession !== undefined) {
+      audioSession.type = 'playback';
+    }
+    const unlockEvents = ['touchend', 'pointerdown', 'keydown'] as const;
+    const unlock = (): void => {
+      const audioContext = this.getAudioContext();
+      if (audioContext === undefined) {
+        return;
+      }
+      const silentSource = audioContext.createBufferSource();
+      silentSource.buffer = audioContext.createBuffer(1, 1, 22050);
+      silentSource.connect(audioContext.destination);
+      silentSource.start(0);
+      void audioContext.resume().then(() => {
+        if (audioContext.state === 'running') {
+          for (const eventName of unlockEvents) {
+            window.removeEventListener(eventName, unlock, true);
+          }
+        }
+      });
+    };
+    for (const eventName of unlockEvents) {
+      window.addEventListener(eventName, unlock, true);
+    }
   }
 
   playParticleAdded(particleCount: number): void {
@@ -112,10 +151,13 @@ export class SynthesizedSoundService implements SoundService {
 
   private getAudioContext(): AudioContext | undefined {
     if (this.audioContext === undefined) {
-      if (typeof AudioContext === 'undefined') {
+      const AudioContextConstructor =
+        window.AudioContext ??
+        (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (AudioContextConstructor === undefined) {
         return undefined;
       }
-      this.audioContext = new AudioContext();
+      this.audioContext = new AudioContextConstructor();
     }
     if (this.audioContext.state === 'suspended') {
       void this.audioContext.resume();
