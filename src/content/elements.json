@@ -1,0 +1,302 @@
+[
+  {
+    "atomicNumber": 1,
+    "symbol": "H",
+    "name": {
+      "pt-BR": "Hidrogênio",
+      "en": "Hydrogen"
+    },
+    "standardAtomicMass": 1.008,
+    "group": 1,
+    "period": 1,
+    "curiosity": {
+      "pt-BR": "É o elemento mais abundante do universo: cerca de 3/4 da matéria comum é hidrogênio.",
+      "en": "It is the most abundant element in the universe: about 3/4 of ordinary matter is hydrogen."
+    }
+  },
+  {
+    "atomicNumber": 2,
+    "symbol": "He",
+    "name": {
+      "pt-BR": "Hélio",
+      "en": "Helium"
+    },
+    "standardAtomicMass": 4.0026,
+    "group": 18,
+    "period": 1,
+    "curiosity": {
+      "pt-BR": "Foi descoberto no Sol, em 1868, antes de ser encontrado na Terra. Por isso o nome vem de Hélios, o Sol.",
+      "en": "It was discovered in the Sun in 1868, before being found on Earth. That's why its name comes from Helios, the Sun."
+    }
+  },
+  {
+    "atomicNumber": 3,
+    "symbol": "Li",
+    "name": {
+      "pt-BR": "Lítio",
+      "en": "Lithium"
+    },
+    "standardAtomicMass": 6.94,
+    "group": 1,
+    "period": 2,
+    "curiosity": {
+      "pt-BR": "Está na bateria do seu celular: as baterias de íon-lítio são leves e guardam muita energia.",
+      "en": "It's in your phone battery: lithium-ion batteries are light and store a lot of energy."
+    }
+  },
+  {
+    "atomicNumber": 4,
+    "symbol": "Be",
+    "name": {
+      "pt-BR": "Berílio",
+      "en": "Beryllium"
+    },
+    "standardAtomicMass": 9.0122,
+    "group": 2,
+    "period": 2,
+    "curiosity": {
+      "pt-BR": "Os espelhos do telescópio espacial James Webb são feitos de berílio revestido de ouro.",
+      "en": "The mirrors of the James Webb Space Telescope are made of gold-coated beryllium."
+    }
+  },
+  {
+    "atomicNumber": 5,
+    "symbol": "B",
+    "name": {
+      "pt-BR": "Boro",
+      "en": "Boron"
+    },
+    "standardAtomicMass": 10.81,
+    "group": 13,
+    "period": 2,
+    "curiosity": {
+      "pt-BR": "Vidros com boro (borossilicato) aguentam mudanças bruscas de temperatura, por isso viram travessas de forno.",
+      "en": "Glass with boron (borosilicate) withstands sudden temperature changes, which is why it's used for oven dishes."
+    }
+  },
+  {
+    "atomicNumber": 6,
+    "symbol": "C",
+    "name": {
+      "pt-BR": "Carbono",
+      "en": "Carbon"
+    },
+    "standardAtomicMass": 12.011,
+    "group": 14,
+    "period": 2,
+    "curiosity": {
+      "pt-BR": "Diamante e grafite (o do lápis) são feitos só de carbono. A diferença está na forma como os átomos se ligam.",
+      "en": "Diamond and graphite (pencil lead) are both pure carbon. The difference is how the atoms are bonded."
+    }
+  },
+  {
+    "atomicNumber": 7,
+    "symbol": "N",
+    "name": {
+      "pt-BR": "Nitrogênio",
+      "en": "Nitrogen"
+    },
+    "standardAtomicMass": 14.007,
+    "group": 15,
+    "period": 2,
+    "curiosity": {
+      "pt-BR": "Cerca de 78% do ar que você respira é gás nitrogênio (N₂).",
+      "en": "About 78% of the air you breathe is nitrogen gas (N₂)."
+    }
+  },
+  {
+    "atomicNumber": 8,
+    "symbol": "O",
+    "name": {
+      "pt-BR": "Oxigênio",
+      "en": "Oxygen"
+    },
+    "standardAtomicMass": 15.999,
+    "group": 16,
+    "period": 2,
+    "curiosity": {
+      "pt-BR": "É o elemento mais abundante na crosta terrestre e representa cerca de 65% da massa do seu corpo.",
+      "en": "It is the most abundant element in Earth's crust and makes up about 65% of your body's mass."
+    }
+  },
+  {
+    "atomicNumber": 9,
+    "symbol": "F",
+    "name": {
+      "pt-BR": "Flúor",
+      "en": "Fluorine"
+    },
+    "standardAtomicMass": 18.998,
+    "group": 17,
+    "period": 2,
+    "curiosity": {
+      "pt-BR": "É o elemento mais eletronegativo da tabela. Na forma de fluoreto, está na pasta de dente para proteger o esmalte.",
+      "en": "It is the most electronegative element. As fluoride, it's in toothpaste to protect tooth enamel."
+    }
+  },
+  {
+    "atomicNumber": 10,
+    "symbol": "Ne",
+    "name": {
+      "pt-BR": "Neônio",
+      "en": "Neon"
+    },
+    "standardAtomicMass": 20.18,
+    "group": 18,
+    "period": 2,
+    "curiosity": {
+      "pt-BR": "Brilha em vermelho-alaranjado quando atravessado por eletricidade: é a luz dos letreiros de neon.",
+      "en": "It glows reddish-orange when electricity passes through it: it's the light in neon signs."
+    }
+  },
+  {
+    "atomicNumber": 11,
+    "symbol": "Na",
+    "name": {
+      "pt-BR": "Sódio",
+      "en": "Sodium"
+    },
+    "standardAtomicMass": 22.99,
+    "group": 1,
+    "period": 3,
+    "curiosity": {
+      "pt-BR": "O sódio metálico reage violentamente com a água, mas combinado com cloro vira o sal de cozinha (NaCl).",
+      "en": "Metallic sodium reacts violently with water, but combined with chlorine it becomes table salt (NaCl)."
+    }
+  },
+  {
+    "atomicNumber": 12,
+    "symbol": "Mg",
+    "name": {
+      "pt-BR": "Magnésio",
+      "en": "Magnesium"
+    },
+    "standardAtomicMass": 24.305,
+    "group": 2,
+    "period": 3,
+    "curiosity": {
+      "pt-BR": "Fica no centro da molécula de clorofila, que deixa as plantas verdes.",
+      "en": "It sits at the center of the chlorophyll molecule, which makes plants green."
+    }
+  },
+  {
+    "atomicNumber": 13,
+    "symbol": "Al",
+    "name": {
+      "pt-BR": "Alumínio",
+      "en": "Aluminium"
+    },
+    "standardAtomicMass": 26.982,
+    "group": 13,
+    "period": 3,
+    "curiosity": {
+      "pt-BR": "É o metal mais abundante da crosta terrestre. O Brasil recicla quase todas as latinhas de alumínio.",
+      "en": "It is the most abundant metal in Earth's crust. Brazil recycles almost all of its aluminium cans."
+    }
+  },
+  {
+    "atomicNumber": 14,
+    "symbol": "Si",
+    "name": {
+      "pt-BR": "Silício",
+      "en": "Silicon"
+    },
+    "standardAtomicMass": 28.085,
+    "group": 14,
+    "period": 3,
+    "curiosity": {
+      "pt-BR": "Os chips de computadores e celulares são feitos de silício. É o 2º elemento mais abundante da crosta.",
+      "en": "Computer and phone chips are made of silicon. It is the 2nd most abundant element in Earth's crust."
+    }
+  },
+  {
+    "atomicNumber": 15,
+    "symbol": "P",
+    "name": {
+      "pt-BR": "Fósforo",
+      "en": "Phosphorus"
+    },
+    "standardAtomicMass": 30.974,
+    "group": 15,
+    "period": 3,
+    "curiosity": {
+      "pt-BR": "Foi descoberto em 1669 por um alquimista que ferveu urina tentando fabricar ouro.",
+      "en": "It was discovered in 1669 by an alchemist who boiled urine trying to make gold."
+    }
+  },
+  {
+    "atomicNumber": 16,
+    "symbol": "S",
+    "name": {
+      "pt-BR": "Enxofre",
+      "en": "Sulfur"
+    },
+    "standardAtomicMass": 32.06,
+    "group": 16,
+    "period": 3,
+    "curiosity": {
+      "pt-BR": "O cheiro de ovo podre vem do sulfeto de hidrogênio (H₂S), um composto de enxofre.",
+      "en": "The rotten-egg smell comes from hydrogen sulfide (H₂S), a sulfur compound."
+    }
+  },
+  {
+    "atomicNumber": 17,
+    "symbol": "Cl",
+    "name": {
+      "pt-BR": "Cloro",
+      "en": "Chlorine"
+    },
+    "standardAtomicMass": 35.45,
+    "group": 17,
+    "period": 3,
+    "curiosity": {
+      "pt-BR": "Compostos de cloro desinfetam a água das piscinas e a água que chega à sua torneira.",
+      "en": "Chlorine compounds disinfect swimming pool water and the water that reaches your tap."
+    }
+  },
+  {
+    "atomicNumber": 18,
+    "symbol": "Ar",
+    "name": {
+      "pt-BR": "Argônio",
+      "en": "Argon"
+    },
+    "standardAtomicMass": 39.95,
+    "group": 18,
+    "period": 3,
+    "curiosity": {
+      "pt-BR": "Quase 1% do ar é argônio. Por não reagir, é usado dentro de lâmpadas incandescentes.",
+      "en": "Almost 1% of air is argon. Because it doesn't react, it's used inside incandescent light bulbs."
+    }
+  },
+  {
+    "atomicNumber": 19,
+    "symbol": "K",
+    "name": {
+      "pt-BR": "Potássio",
+      "en": "Potassium"
+    },
+    "standardAtomicMass": 39.098,
+    "group": 1,
+    "period": 4,
+    "curiosity": {
+      "pt-BR": "A banana é famosa por ser rica em potássio, essencial para o funcionamento dos músculos.",
+      "en": "Bananas are famous for being rich in potassium, which is essential for muscle function."
+    }
+  },
+  {
+    "atomicNumber": 20,
+    "symbol": "Ca",
+    "name": {
+      "pt-BR": "Cálcio",
+      "en": "Calcium"
+    },
+    "standardAtomicMass": 40.078,
+    "group": 2,
+    "period": 4,
+    "curiosity": {
+      "pt-BR": "Cerca de 99% do cálcio do seu corpo está nos ossos e nos dentes.",
+      "en": "About 99% of the calcium in your body is in your bones and teeth."
+    }
+  }
+]

@@ -1,0 +1,250 @@
+[
+  {
+    "id": "atom-01",
+    "targetSymbol": "H",
+    "targetMassNumber": 1,
+    "presentation": "tile",
+    "guidance": "step-by-step",
+    "showLiveReadout": true,
+    "intro": {
+      "pt-BR": "Cada elemento tem um número certo de prótons. O hidrogênio, o mais simples de todos, tem só 1.",
+      "en": "Each element has a specific number of protons. Hydrogen, the simplest of all, has just 1."
+    },
+    "lessonIds": ["proton", "electron"]
+  },
+  {
+    "id": "atom-02",
+    "targetSymbol": "He",
+    "targetMassNumber": 4,
+    "presentation": "tile",
+    "guidance": "step-by-step",
+    "showLiveReadout": true,
+    "intro": {
+      "pt-BR": "Nêutrons não têm carga. Eles ficam no núcleo e aumentam a massa (A) do átomo.",
+      "en": "Neutrons have no charge. They sit in the nucleus and add to the atom's mass (A)."
+    },
+    "lessonIds": ["neutron", "massNumber"]
+  },
+  {
+    "id": "atom-03",
+    "targetSymbol": "Li",
+    "targetMassNumber": 7,
+    "presentation": "tile",
+    "guidance": "show-targets",
+    "showLiveReadout": true,
+    "intro": {
+      "pt-BR": "Elétrons ocupam camadas. A primeira (K) comporta só 2; os próximos vão para a camada L.",
+      "en": "Electrons fill shells. The first one (K) holds only 2; the next go to shell L."
+    },
+    "lessonIds": ["atomicNumber", "neutralAtom"]
+  },
+  {
+    "id": "atom-04",
+    "targetSymbol": "Be",
+    "targetMassNumber": 9,
+    "presentation": "tile",
+    "guidance": "formulas",
+    "showLiveReadout": true,
+    "lessonIds": ["recipe"]
+  },
+  {
+    "id": "atom-05",
+    "targetSymbol": "B",
+    "targetMassNumber": 11,
+    "presentation": "tile",
+    "guidance": "formulas",
+    "showLiveReadout": true
+  },
+  {
+    "id": "atom-06",
+    "targetSymbol": "C",
+    "targetMassNumber": 12,
+    "presentation": "tile",
+    "guidance": "formulas",
+    "showLiveReadout": true,
+    "intro": {
+      "pt-BR": "O carbono é a base de toda a vida conhecida. Você já sabe montá-lo sozinho!",
+      "en": "Carbon is the basis of all known life. You can build it on your own!"
+    }
+  },
+  {
+    "id": "atom-07",
+    "targetSymbol": "H",
+    "targetMassNumber": 2,
+    "presentation": "tile",
+    "guidance": "formulas",
+    "showLiveReadout": true,
+    "intro": {
+      "pt-BR": "Isótopos: mesmo elemento (mesmo Z), número de nêutrons diferente. O deutério é um hidrogênio com 1 nêutron.",
+      "en": "Isotopes: same element (same Z), different number of neutrons. Deuterium is hydrogen with 1 neutron."
+    }
+  },
+  {
+    "id": "atom-08",
+    "targetSymbol": "N",
+    "targetMassNumber": 14,
+    "presentation": "tile",
+    "guidance": "formulas",
+    "showLiveReadout": false
+  },
+  {
+    "id": "atom-09",
+    "targetSymbol": "O",
+    "targetMassNumber": 16,
+    "presentation": "tile",
+    "guidance": "formulas",
+    "showLiveReadout": false
+  },
+  {
+    "id": "atom-10",
+    "targetSymbol": "C",
+    "targetMassNumber": 14,
+    "presentation": "tile",
+    "guidance": "none",
+    "showLiveReadout": false,
+    "intro": {
+      "pt-BR": "Desafio sem painel! O carbono-14 serve para datar restos de seres vivos de até ~50 mil anos.",
+      "en": "Challenge without the panel! Carbon-14 is used to date remains of living things up to ~50,000 years old."
+    }
+  },
+  {
+    "id": "atom-11",
+    "targetSymbol": "F",
+    "targetMassNumber": 19,
+    "presentation": "notation",
+    "guidance": "formulas",
+    "showLiveReadout": false,
+    "intro": {
+      "pt-BR": "Nova notação: o número de cima é A (massa) e o de baixo é Z (prótons). É assim que aparece no ENEM.",
+      "en": "New notation: the top number is A (mass) and the bottom is Z (protons). That's how it shows up in exams."
+    }
+  },
+  {
+    "id": "atom-12",
+    "targetSymbol": "Ne",
+    "targetMassNumber": 20,
+    "presentation": "notation",
+    "guidance": "formulas",
+    "showLiveReadout": false
+  },
+  {
+    "id": "atom-13",
+    "targetSymbol": "Na",
+    "targetMassNumber": 23,
+    "presentation": "tile",
+    "guidance": "formulas",
+    "showLiveReadout": false,
+    "intro": {
+      "pt-BR": "A camada L comporta 8 elétrons. A partir do sódio, começa a camada M.",
+      "en": "Shell L holds 8 electrons. Starting with sodium, shell M begins."
+    }
+  },
+  {
+    "id": "atom-14",
+    "targetSymbol": "Mg",
+    "targetMassNumber": 24,
+    "presentation": "tile",
+    "guidance": "none",
+    "showLiveReadout": false
+  },
+  {
+    "id": "atom-15",
+    "targetSymbol": "Al",
+    "targetMassNumber": 27,
+    "presentation": "notation",
+    "guidance": "none",
+    "showLiveReadout": false
+  },
+  {
+    "id": "atom-16",
+    "targetSymbol": "Si",
+    "targetMassNumber": 28,
+    "presentation": "tile",
+    "guidance": "none",
+    "showLiveReadout": false,
+    "intro": {
+      "pt-BR": "Desafio sem painel! Lembre: nêutrons = A − Z.",
+      "en": "Challenge without the panel! Remember: neutrons = A − Z."
+    }
+  },
+  {
+    "id": "atom-helium-3",
+    "targetSymbol": "He",
+    "targetMassNumber": 3,
+    "presentation": "tile",
+    "guidance": "none",
+    "showLiveReadout": false,
+    "intro": {
+      "pt-BR": "Fase bônus para respirar! O hélio-3 tem só 1 nêutron. É raro na Terra, mas o solo da Lua tem um pouco, trazido pelo vento solar.",
+      "en": "Bonus level, take a breath! Helium-3 has just 1 neutron. It's rare on Earth, but the Moon's soil has some, brought by the solar wind."
+    }
+  },
+  {
+    "id": "atom-17",
+    "targetSymbol": "P",
+    "targetMassNumber": 31,
+    "presentation": "tile",
+    "guidance": "none",
+    "showLiveReadout": false
+  },
+  {
+    "id": "atom-18",
+    "targetSymbol": "S",
+    "targetMassNumber": 32,
+    "presentation": "notation",
+    "guidance": "none",
+    "showLiveReadout": false
+  },
+  {
+    "id": "atom-19",
+    "targetSymbol": "Cl",
+    "targetMassNumber": 35,
+    "presentation": "tile",
+    "guidance": "none",
+    "showLiveReadout": false
+  },
+  {
+    "id": "atom-20",
+    "targetSymbol": "Cl",
+    "targetMassNumber": 37,
+    "presentation": "notation",
+    "guidance": "none",
+    "showLiveReadout": false,
+    "intro": {
+      "pt-BR": "Desafio: outro isótopo do cloro. Mesmo Z, A diferente.",
+      "en": "Challenge: another chlorine isotope. Same Z, different A."
+    }
+  },
+  {
+    "id": "atom-21",
+    "targetSymbol": "Ar",
+    "targetMassNumber": 40,
+    "presentation": "tile",
+    "guidance": "none",
+    "showLiveReadout": false
+  },
+  {
+    "id": "atom-22",
+    "targetSymbol": "K",
+    "targetMassNumber": 39,
+    "presentation": "tile",
+    "guidance": "none",
+    "showLiveReadout": false,
+    "intro": {
+      "pt-BR": "No potássio, o 19º elétron vai para a camada N, não para a M. Isso segue a ordem de energia (diagrama de Linus Pauling).",
+      "en": "In potassium, the 19th electron goes to shell N, not M. That follows the energy order (Aufbau / Madelung rule)."
+    }
+  },
+  {
+    "id": "atom-23",
+    "targetSymbol": "Ca",
+    "targetMassNumber": 40,
+    "presentation": "notation",
+    "guidance": "none",
+    "showLiveReadout": false,
+    "intro": {
+      "pt-BR": "Desafio final: notação e sem painel. Mostre o que aprendeu!",
+      "en": "Final challenge: notation only and no panel. Show what you learned!"
+    }
+  }
+]

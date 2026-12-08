@@ -1,0 +1,166 @@
+import Phaser from 'phaser';
+import { themeColors, toColorNumber } from '../../config/theme';
+import { translate, type TranslationKey } from '../../services/i18n/i18n';
+import { soundService } from '../../services/serviceRegistry';
+import { createButton, type Button } from '../Button';
+import { designCenter, designHeight, designWidth } from '../layout';
+import { Mascot } from '../mascot/Mascot';
+import { createPanel } from '../Panel';
+import {
+  LessonCardRenderer,
+  lessonCardCenterY,
+  lessonCardHeight,
+  lessonCardWidth,
+  lessonCards,
+  type LessonCardId,
+} from './lessonCards';
+
+export interface LessonSequenceOptions {
+  readonly cardIds: readonly LessonCardId[];
+  /** Texto do botão no último cartão. */
+  readonly finishLabelKey: TranslationKey;
+  readonly onFinish: () => void;
+  /** Mostra o botão "Pular" (só faz sentido em sequências longas). */
+  readonly canSkip: boolean;
+  /** Sobreposição: escurece e bloqueia o que estiver atrás. */
+  readonly isOverlay: boolean;
+}
+
+const overlayDepth = 300;
+
+type OwnedObject = Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Depth;
+
+/**
+ * Sequência de cartões de lição comentados pelo Bóris. Usada no wizard
+ * completo e nas lições curtas que aparecem antes de uma fase.
+ */
+export class LessonSequence {
+  private readonly scene: Phaser.Scene;
+  private readonly options: LessonSequenceOptions;
+  private readonly renderer: LessonCardRenderer;
+  private readonly mascot: Mascot;
+  private readonly nextButton: Button;
+  private readonly progressDots: Phaser.GameObjects.Arc[];
+  private readonly ownedObjects: OwnedObject[] = [];
+  private cardContent?: Phaser.GameObjects.Container;
+  private cardPosition = 0;
+
+  constructor(scene: Phaser.Scene, options: LessonSequenceOptions) {
+    this.scene = scene;
+    this.options = options;
+    this.renderer = new LessonCardRenderer(scene);
+    const centerX = designCenter.x;
+
+    if (options.isOverlay) {
+      this.own(
+        scene.add
+          .rectangle(centerX, designCenter.y, designWidth * 5, designHeight * 5, 0x05070f, 0.88)
+          .setInteractive(),
+      );
+    }
+    this.own(
+      createPanel(scene, centerX, lessonCardCenterY, lessonCardWidth, lessonCardHeight, {
+        borderColor: themeColors.primary,
+      }),
+    );
+    this.mascot = this.own(
+      new Mascot(scene, centerX - 370, 62, { pixelScale: 3, bubbleMaximumWidth: 700 }),
+    );
+
+    const hasSeveralCards = options.cardIds.length > 1;
+    this.progressDots = options.cardIds.map((_, dotIndex) =>
+      this.own(
+        scene.add
+          .circle(centerX + (dotIndex - (options.cardIds.length - 1) / 2) * 28, 602, 7)
+          .setVisible(hasSeveralCards),
+      ),
+    );
+
+    if (options.canSkip) {
+      this.own(
+        createButton(scene, centerX - 300, 665, {
+          label: translate('intro.skip'),
+          variant: 'secondary',
+          fontSize: 24,
+          onClick: () => this.finish(),
+        }),
+      );
+    }
+    this.nextButton = this.own(
+      createButton(scene, options.canSkip ? centerX + 280 : centerX, 665, {
+        label: translate('intro.next'),
+        variant: 'accent',
+        fontSize: 32,
+        onClick: () => this.showNextCard(),
+      }),
+    );
+
+    this.renderCard();
+  }
+
+  /** Guarda o objeto para destruir no fim e, na sobreposição, põe acima da fase. */
+  private own<LayeredObject extends OwnedObject>(gameObject: LayeredObject): LayeredObject {
+    if (this.options.isOverlay) {
+      gameObject.setDepth(overlayDepth);
+    }
+    this.ownedObjects.push(gameObject);
+    return gameObject;
+  }
+
+  private showNextCard(): void {
+    soundService.playClick();
+    if (this.cardPosition >= this.options.cardIds.length - 1) {
+      this.finish();
+      return;
+    }
+    this.cardPosition += 1;
+    this.renderCard();
+  }
+
+  private renderCard(): void {
+    this.destroyCardContent();
+    const cardId = this.options.cardIds[this.cardPosition];
+    if (cardId === undefined) {
+      return;
+    }
+    const card = lessonCards[cardId];
+
+    this.cardContent = this.renderer.create(card);
+    if (this.options.isOverlay) {
+      this.cardContent.setDepth(overlayDepth + 1);
+    }
+    this.cardContent.setAlpha(0).setX(40);
+    this.scene.tweens.add({
+      targets: this.cardContent,
+      alpha: 1,
+      x: 0,
+      duration: 250,
+      ease: 'Quad.easeOut',
+    });
+    this.mascot.say(translate(card.mascotKey), card.mascotMood);
+
+    this.progressDots.forEach((dot, dotIndex) => {
+      const isCurrent = dotIndex === this.cardPosition;
+      dot.setFillStyle(toColorNumber(isCurrent ? themeColors.primary : themeColors.border));
+    });
+    const isLastCard = this.cardPosition === this.options.cardIds.length - 1;
+    this.nextButton.setLabel(translate(isLastCard ? this.options.finishLabelKey : 'intro.next'));
+  }
+
+  private destroyCardContent(): void {
+    if (this.cardContent === undefined) {
+      return;
+    }
+    this.scene.tweens.killTweensOf(this.cardContent.list);
+    this.cardContent.destroy();
+    this.cardContent = undefined;
+  }
+
+  private finish(): void {
+    this.destroyCardContent();
+    for (const ownedObject of this.ownedObjects) {
+      ownedObject.destroy();
+    }
+    this.options.onFinish();
+  }
+}
