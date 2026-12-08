@@ -78,5 +78,7 @@ Fluxo para uma fase ou mecânica nova: `especialista-gamificacao` desenha, `prof
 - [x] Marca: nome Quimicando, mascote Bóris, favicon, ícones, imagem de compartilhamento (`brand/*.svg`, gerar PNGs com `npm run brand:images`).
 - [x] SEO base: meta tags, Open Graph, JSON-LD, texto rastreável abaixo do jogo, `robots.txt`, `sitemap.xml`, manifest.
 - [x] Revisão de gamificação (agente `revisor-gamificacao`) aplicada: jogar primeiro com lições na hora certa, sons sintetizados com mudo, seleção de fases, visuais do Bóris por estrelas, desafio do dia com sequência e proteção semanal, segurar para repetir, painel ao vivo só nas fases 1–7, fase de respiro (hélio-3).
+- [x] Mundo 2 (Íons): 16 fases (cátion, ânion, octeto, isoeletrônicos), 6 lições, pergunta "perde ou ganha elétrons?", feedback de erro por tipo, abas de mundo na seleção de fases. Design em `docs/design/mundo-2-ions.md`.
+- [x] Deploy: `vercel.json` (Vite, `dist`) e `.env.production` com a URL pública.
 - [ ] MVP polimento: layout retrato (mobile), registrar domínio, deploy web.
 - [ ] Pendentes da revisão: fase reversa, revisão espaçada (registrar erros), combo, analytics anônimo (LGPD).

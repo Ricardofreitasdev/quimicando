@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { atomBuilderLevels, elementDefinitions } from '../content/contentRepository';
+import { campaignLevels, elementDefinitions } from '../content/contentRepository';
 import { SceneKeys, type AtomBuilderSceneData } from '../config/sceneKeys';
 import { fontFamily, themeColors } from '../config/theme';
 import { toCalendarDay } from '../domain/daily/calendarDay';
@@ -220,7 +220,7 @@ export class MenuScene extends Phaser.Scene {
 
   /** Joga direto: as explicações do Bóris aparecem dentro das primeiras fases. */
   private startNextLevel(): void {
-    const levelIds = atomBuilderLevels.map((level) => level.id);
+    const levelIds = campaignLevels.map((level) => level.id);
     const sceneData: AtomBuilderSceneData = {
       mode: 'campaign',
       levelIndex: findNextLevelIndex(levelIds, saveService.loadProgress()),

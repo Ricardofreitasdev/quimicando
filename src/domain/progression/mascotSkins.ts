@@ -1,5 +1,13 @@
 /** Visuais do Bóris, liberados pelo total de estrelas. Cosméticos: não mudam o jogo. */
-export const mascotSkinIds = ['classic', 'lime', 'violet', 'rose', 'gold'] as const;
+export const mascotSkinIds = [
+  'classic',
+  'lime',
+  'violet',
+  'rose',
+  'gold',
+  'ruby',
+  'silver',
+] as const;
 
 export type MascotSkinId = (typeof mascotSkinIds)[number];
 
@@ -9,6 +17,8 @@ export const starsRequiredBySkin: Readonly<Record<MascotSkinId, number>> = {
   violet: 27,
   rose: 42,
   gold: 60,
+  ruby: 85,
+  silver: 105,
 };
 
 export function isMascotSkinId(value: unknown): value is MascotSkinId {

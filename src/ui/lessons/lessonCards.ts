@@ -5,13 +5,26 @@ import type { ParticleCountKey } from '../../domain/level/guideSteps';
 import type { LessonId } from '../../domain/level/LevelDefinition';
 import { localize, translate, type TranslationKey } from '../../services/i18n/i18n';
 import { createElementTile } from '../ElementTile';
+import { formatCharge } from '../formatCharge';
+import { formatIonSymbol } from '../ionText';
 import { createIsotopeNotation } from '../IsotopeNotation';
 import { designCenter } from '../layout';
 import type { MascotMood } from '../mascot/Mascot';
 import { createParticleIcon } from '../ParticleIcon';
 import { particleAppearances } from '../particleAppearance';
 
-type ConceptIllustration = 'atom' | 'atomicNumber' | 'massNumber' | 'neutralAtom';
+type ConceptIllustration =
+  | 'atom'
+  | 'atomicNumber'
+  | 'massNumber'
+  | 'neutralAtom'
+  | 'lithiumIon'
+  | 'sodiumIon'
+  | 'fluorideIon'
+  | 'octet'
+  | 'isoelectronic';
+
+type RecipeVariant = 'atom' | 'ion';
 
 interface CardSpeech {
   readonly mascotKey: TranslationKey;
@@ -35,6 +48,7 @@ interface ConceptCard extends CardSpeech {
 
 interface RecipeCard extends CardSpeech {
   readonly kind: 'recipe';
+  readonly variant: RecipeVariant;
 }
 
 export type LessonCard = ParticleCard | ConceptCard | RecipeCard;
@@ -105,7 +119,58 @@ export const lessonCards: Readonly<Record<LessonCardId, LessonCard>> = {
     mascotKey: 'mascot.intro.neutralAtom',
     mascotMood: 'happy',
   },
-  recipe: { kind: 'recipe', mascotKey: 'mascot.intro.recipe', mascotMood: 'celebrating' },
+  recipe: {
+    kind: 'recipe',
+    variant: 'atom',
+    mascotKey: 'mascot.intro.recipe',
+    mascotMood: 'celebrating',
+  },
+  ion: {
+    kind: 'concept',
+    illustration: 'lithiumIon',
+    titleKey: 'lesson.ion.title',
+    paragraphKeys: ['lesson.ion.definition', 'lesson.ion.charge'],
+    mascotKey: 'mascot.lesson.ion',
+    mascotMood: 'happy',
+  },
+  cation: {
+    kind: 'concept',
+    illustration: 'sodiumIon',
+    titleKey: 'lesson.cation.title',
+    paragraphKeys: ['lesson.cation.definition', 'lesson.cation.examples'],
+    mascotKey: 'mascot.lesson.cation',
+    mascotMood: 'curious',
+  },
+  anion: {
+    kind: 'concept',
+    illustration: 'fluorideIon',
+    titleKey: 'lesson.anion.title',
+    paragraphKeys: ['lesson.anion.definition', 'lesson.anion.examples', 'lesson.anion.tip'],
+    mascotKey: 'mascot.lesson.anion',
+    mascotMood: 'curious',
+  },
+  octet: {
+    kind: 'concept',
+    illustration: 'octet',
+    titleKey: 'lesson.octet.title',
+    paragraphKeys: ['lesson.octet.rule', 'lesson.octet.example'],
+    mascotKey: 'mascot.lesson.octet',
+    mascotMood: 'happy',
+  },
+  ionRecipe: {
+    kind: 'recipe',
+    variant: 'ion',
+    mascotKey: 'mascot.lesson.ionRecipe',
+    mascotMood: 'celebrating',
+  },
+  isoelectronic: {
+    kind: 'concept',
+    illustration: 'isoelectronic',
+    titleKey: 'lesson.isoelectronic.title',
+    paragraphKeys: ['lesson.isoelectronic.definition', 'lesson.isoelectronic.exam'],
+    mascotKey: 'mascot.lesson.isoelectronic',
+    mascotMood: 'happy',
+  },
 };
 
 /** O wizard completo, do zero: átomo, partículas, Z, A, átomo neutro e a receita. */
@@ -128,6 +193,31 @@ const illustrationX = cardLeft + 175;
 const textLeft = cardLeft + 330;
 const textWidth = 500;
 
+const recipeTextKeysByVariant: Readonly<
+  Record<
+    RecipeVariant,
+    {
+      readonly title: TranslationKey;
+      readonly electrons: TranslationKey;
+      readonly example: TranslationKey;
+      readonly confirm: TranslationKey;
+    }
+  >
+> = {
+  atom: {
+    title: 'intro.recipe.title',
+    electrons: 'intro.recipe.electrons',
+    example: 'intro.recipe.example',
+    confirm: 'intro.recipe.confirm',
+  },
+  ion: {
+    title: 'lesson.ionRecipe.title',
+    electrons: 'lesson.ionRecipe.electrons',
+    example: 'lesson.ionRecipe.example',
+    confirm: 'lesson.ionRecipe.confirm',
+  },
+};
+
 /** Desenha o conteúdo de um cartão de lição dentro da moldura padrão. */
 export class LessonCardRenderer {
   constructor(private readonly scene: Phaser.Scene) {}
@@ -139,7 +229,7 @@ export class LessonCardRenderer {
       case 'concept':
         return this.createConceptCard(card);
       case 'recipe':
-        return this.createRecipeCard();
+        return this.createRecipeCard(card.variant);
     }
   }
 
@@ -235,7 +325,129 @@ export class LessonCardRenderer {
         return this.createMassNumberIllustration();
       case 'neutralAtom':
         return this.createNeutralAtomIllustration();
+      case 'lithiumIon':
+        return this.createChargeSumIllustration('Li', 1);
+      case 'sodiumIon':
+        return this.createChargeSumIllustration('Na', 1);
+      case 'fluorideIon':
+        return this.createChargeSumIllustration('F', -1);
+      case 'octet':
+        return this.createOctetIllustration();
+      case 'isoelectronic':
+        return this.createIsoelectronicIllustration();
     }
+  }
+
+  /** Íon e a conta da carga: prótons (+) menos elétrons (−). */
+  private createChargeSumIllustration(
+    symbol: string,
+    charge: number,
+  ): Phaser.GameObjects.GameObject[] {
+    const element = getElementBySymbol(symbol);
+    const electronCount = element.atomicNumber - charge;
+    const ionSymbol = this.scene.add
+      .text(illustrationX, lessonCardCenterY - 100, formatIonSymbol(symbol, charge), {
+        fontFamily,
+        fontSize: '84px',
+        fontStyle: 'bold',
+        color: themeColors.primary,
+      })
+      .setOrigin(0.5);
+    const sumRows = [
+      {
+        text: translate('lesson.chargeSum.protons', { count: element.atomicNumber }),
+        color: themeColors.proton,
+      },
+      {
+        text: translate('lesson.chargeSum.electrons', { count: electronCount }),
+        color: themeColors.electron,
+      },
+      {
+        text: translate('lesson.chargeSum.total', { charge: formatCharge(charge) }),
+        color: themeColors.highlight,
+      },
+    ];
+    const sumTexts = sumRows.map((sumRow, rowIndex) =>
+      this.scene.add
+        .text(illustrationX, lessonCardCenterY + 10 + rowIndex * 44, sumRow.text, {
+          fontFamily,
+          fontSize: '25px',
+          fontStyle: 'bold',
+          color: sumRow.color,
+        })
+        .setOrigin(0.5),
+    );
+    const divider = this.scene.add
+      .rectangle(
+        illustrationX,
+        lessonCardCenterY + 76,
+        220,
+        3,
+        toColorNumber(themeColors.textMuted),
+      )
+      .setOrigin(0.5);
+    return [ionSymbol, ...sumTexts, divider];
+  }
+
+  /** Sódio perde o elétron da camada M e fica com a última camada cheia, como o neônio. */
+  private createOctetIllustration(): Phaser.GameObjects.GameObject[] {
+    const shellRows = [
+      { text: translate('lesson.octet.sodiumShells'), color: themeColors.textPrimary },
+      { text: '↓', color: themeColors.textMuted },
+      { text: translate('lesson.octet.sodiumIonShells'), color: themeColors.accent },
+      { text: translate('lesson.octet.likeNeon'), color: themeColors.success },
+    ];
+    return shellRows.map((shellRow, rowIndex) =>
+      this.scene.add
+        .text(illustrationX, lessonCardCenterY - 105 + rowIndex * 62, shellRow.text, {
+          fontFamily,
+          fontSize: rowIndex === 1 ? '34px' : '26px',
+          fontStyle: 'bold',
+          color: shellRow.color,
+          align: 'center',
+        })
+        .setOrigin(0.5),
+    );
+  }
+
+  /** Sete espécies diferentes, todas com 10 elétrons. */
+  private createIsoelectronicIllustration(): Phaser.GameObjects.GameObject[] {
+    const species = [
+      ['N', -3],
+      ['O', -2],
+      ['F', -1],
+      ['Ne', 0],
+      ['Na', 1],
+      ['Mg', 2],
+      ['Al', 3],
+    ] as const;
+    const columnSpacing = 86;
+    const speciesTexts = species.map(([symbol, charge], speciesIndex) => {
+      const column = speciesIndex % 3;
+      const row = Math.floor(speciesIndex / 3);
+      return this.scene.add
+        .text(
+          illustrationX + (column - 1) * columnSpacing,
+          lessonCardCenterY - 120 + row * 70,
+          formatIonSymbol(symbol, charge),
+          {
+            fontFamily,
+            fontSize: '34px',
+            fontStyle: 'bold',
+            color: charge === 0 ? themeColors.success : themeColors.primary,
+          },
+        )
+        .setOrigin(0.5);
+    });
+    const electronCountLabel = this.scene.add
+      .text(illustrationX, lessonCardCenterY + 120, translate('lesson.isoelectronic.count'), {
+        fontFamily,
+        fontSize: '24px',
+        fontStyle: 'bold',
+        color: themeColors.electron,
+      })
+      .setOrigin(0.5);
+    return [...speciesTexts, electronCountLabel];
   }
 
   /** Núcleo com prótons e nêutrons, e elétrons girando numa camada. */
@@ -381,10 +593,11 @@ export class LessonCardRenderer {
     return [...pairs, totalCharge];
   }
 
-  private createRecipeCard(): Phaser.GameObjects.Container {
+  private createRecipeCard(variant: RecipeVariant): Phaser.GameObjects.Container {
+    const recipeTexts = recipeTextKeysByVariant[variant];
     const centerX = designCenter.x;
     const title = this.scene.add
-      .text(centerX, lessonCardCenterY - 175, translate('intro.recipe.title'), {
+      .text(centerX, lessonCardCenterY - 175, translate(recipeTexts.title), {
         fontFamily,
         fontSize: '40px',
         fontStyle: 'bold',
@@ -395,7 +608,7 @@ export class LessonCardRenderer {
     const recipeSteps = [
       { particleKey: 'protonCount', textKey: 'intro.recipe.protons' },
       { particleKey: 'neutronCount', textKey: 'intro.recipe.neutrons' },
-      { particleKey: 'electronCount', textKey: 'intro.recipe.electrons' },
+      { particleKey: 'electronCount', textKey: recipeTexts.electrons },
     ] as const;
     const stepRows = recipeSteps.flatMap((recipeStep, stepIndex) => {
       const rowY = lessonCardCenterY - 100 + stepIndex * 58;
@@ -413,7 +626,7 @@ export class LessonCardRenderer {
     });
 
     const example = this.scene.add
-      .text(centerX, lessonCardCenterY + 95, translate('intro.recipe.example'), {
+      .text(centerX, lessonCardCenterY + 95, translate(recipeTexts.example), {
         fontFamily,
         fontSize: '21px',
         color: themeColors.textPrimary,
@@ -423,7 +636,7 @@ export class LessonCardRenderer {
       })
       .setOrigin(0.5);
     const confirmHint = this.scene.add
-      .text(centerX, lessonCardCenterY + 172, translate('intro.recipe.confirm'), {
+      .text(centerX, lessonCardCenterY + 172, translate(recipeTexts.confirm), {
         fontFamily,
         fontSize: '22px',
         fontStyle: 'bold',

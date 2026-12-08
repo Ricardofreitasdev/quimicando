@@ -25,6 +25,12 @@ export const lessonIds = [
   'massNumber',
   'neutralAtom',
   'recipe',
+  'ion',
+  'cation',
+  'anion',
+  'octet',
+  'ionRecipe',
+  'isoelectronic',
 ] as const;
 
 export type LessonId = (typeof lessonIds)[number];
@@ -36,6 +42,10 @@ export interface LevelDefinition {
   readonly presentation: TargetPresentation;
   readonly guidance: LevelGuidance;
   readonly showLiveReadout: boolean;
+  /** Carga do alvo: 0 ou ausente = átomo neutro; positiva = cátion; negativa = ânion. */
+  readonly targetCharge?: number;
+  /** Pergunta "perde ou ganha elétrons?" antes de montar (só para íons). */
+  readonly askDirection?: boolean;
   readonly intro?: LocalizedText;
   /** Lições mostradas antes da fase na primeira vez que ela é jogada. */
   readonly lessonIds?: readonly LessonId[];

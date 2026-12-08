@@ -76,6 +76,20 @@ export const borisSkinPalettes: Readonly<Record<MascotSkinId, SkinPalette>> = {
     shine: '#fff8d6',
     cheek: '#ff8a4c',
   },
+  ruby: {
+    body: '#ff4d6d',
+    bodyLight: '#ff8fa3',
+    bodyShade: '#c9184a',
+    shine: '#ffe0e6',
+    cheek: '#ffd23f',
+  },
+  silver: {
+    body: '#c9d3e6',
+    bodyLight: '#eef2fa',
+    bodyShade: '#8a97b8',
+    shine: '#ffffff',
+    cheek: '#ff6b8a',
+  },
 };
 
 export const borisGridWidth = 35;

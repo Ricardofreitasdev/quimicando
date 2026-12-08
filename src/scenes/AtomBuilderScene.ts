@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
 import {
   atomBuilderLevels,
+  campaignLevels,
   findElementByAtomicNumber,
   getElementBySymbol,
+  locateCampaignLevel,
 } from '../content/contentRepository';
 import { SceneKeys, type AtomBuilderSceneData } from '../config/sceneKeys';
 import { fontFamily, textureKeys, themeColors, toColorNumber } from '../config/theme';
@@ -16,9 +18,10 @@ import { toCalendarDay, type CalendarDay } from '../domain/daily/calendarDay';
 import { listDailyCandidates, pickDailyTarget } from '../domain/daily/dailyChallenge';
 import { recordDailyCompletion } from '../domain/daily/dailyStreak';
 import type { ElementDefinition } from '../domain/element/ElementDefinition';
+import { classifyIon, classifyIonElectronMistake } from '../domain/ion/ionCharge';
 import {
   evaluateAttempt,
-  getNeutralTargetComposition,
+  getTargetComposition,
   type AttemptMistake,
 } from '../domain/level/evaluateAttempt';
 import {
@@ -40,6 +43,8 @@ import { AtomView } from '../ui/AtomView';
 import { createButton, type Button } from '../ui/Button';
 import { createElementTile } from '../ui/ElementTile';
 import { formatCharge } from '../ui/formatCharge';
+import { formatIonSymbol } from '../ui/ionText';
+import { showIonDirectionQuestion } from '../ui/IonDirectionQuestion';
 import { createIsotopeNotation } from '../ui/IsotopeNotation';
 import { showLevelResultPanel, type LevelResultPanelOptions } from '../ui/LevelResultPanel';
 import { LessonSequence } from '../ui/lessons/LessonSequence';
@@ -110,9 +115,10 @@ export class AtomBuilderScene extends Phaser.Scene {
         : this.findCampaignLevel(sceneData.levelIndex);
     const level = this.level;
     this.targetElement = getElementBySymbol(level.targetSymbol);
-    this.targetComposition = getNeutralTargetComposition(
+    this.targetComposition = getTargetComposition(
       this.targetElement,
       level.targetMassNumber,
+      level.targetCharge ?? 0,
     );
     this.currentComposition = emptyComposition();
     this.mistakeCount = 0;
@@ -135,12 +141,24 @@ export class AtomBuilderScene extends Phaser.Scene {
   }
 
   private findCampaignLevel(requestedIndex: number): LevelDefinition {
-    this.levelIndex = Phaser.Math.Clamp(requestedIndex, 0, atomBuilderLevels.length - 1);
-    const level = atomBuilderLevels[this.levelIndex];
+    this.levelIndex = Phaser.Math.Clamp(requestedIndex, 0, campaignLevels.length - 1);
+    const level = campaignLevels[this.levelIndex];
     if (level === undefined) {
       throw new Error(`Fase inexistente: índice ${this.levelIndex}`);
     }
     return level;
+  }
+
+  private get targetCharge(): number {
+    return this.level.targetCharge ?? 0;
+  }
+
+  private get isIon(): boolean {
+    return this.targetCharge !== 0;
+  }
+
+  private get ionSymbol(): string {
+    return formatIonSymbol(this.targetElement.symbol, this.targetCharge);
   }
 
   create(): void {
@@ -153,6 +171,7 @@ export class AtomBuilderScene extends Phaser.Scene {
       325,
       this.level.guidance,
       this.targetComposition,
+      this.isIon,
     );
     this.createReadoutPanel();
     this.createAtomArea();
@@ -171,7 +190,7 @@ export class AtomBuilderScene extends Phaser.Scene {
     const lessonIds = this.level.lessonIds ?? [];
     const isFirstTime = !isLevelCompleted(saveService.loadProgress(), this.level.id);
     if (this.isDailyChallenge || lessonIds.length === 0 || !isFirstTime) {
-      this.startGuidance();
+      this.askDirectionThenStart();
       return;
     }
     new LessonSequence(this, {
@@ -179,14 +198,36 @@ export class AtomBuilderScene extends Phaser.Scene {
       finishLabelKey: 'lesson.play',
       canSkip: false,
       isOverlay: true,
-      onFinish: () => this.startGuidance(),
+      onFinish: () => this.askDirectionThenStart(),
     });
+  }
+
+  /** Fases de íon com pergunta: "perde ou ganha elétrons?" antes de montar. */
+  private askDirectionThenStart(): void {
+    if (this.level.askDirection !== true) {
+      this.startGuidance();
+      return;
+    }
+    showIonDirectionQuestion(this, {
+      elementName: localize(this.targetElement.name),
+      ionSymbol: this.ionSymbol,
+      charge: this.targetCharge,
+      onWrongAnswer: () => this.countMistake(),
+      onCorrectAnswer: () => this.startGuidance(),
+    });
+  }
+
+  /** No tutorial, errar faz parte de aprender: não custa estrela. */
+  private countMistake(): void {
+    if (this.level.guidance !== 'step-by-step') {
+      this.mistakeCount += 1;
+    }
   }
 
   private createHeader(): void {
     const headerTitle = this.isDailyChallenge
       ? translate('level.dailyTitle')
-      : translate('level.title', { number: this.levelIndex + 1, total: atomBuilderLevels.length });
+      : this.describeCampaignPosition();
     this.add.text(30, 22, headerTitle, {
       fontFamily,
       fontSize: '22px',
@@ -229,9 +270,25 @@ export class AtomBuilderScene extends Phaser.Scene {
     });
   }
 
+  private describeCampaignPosition(): string {
+    const location = locateCampaignLevel(this.levelIndex);
+    return translate('level.worldTitle', {
+      world: translate(`world.${location.world.id}.name`),
+      number: location.levelIndexInWorld + 1,
+      total: location.levelCountInWorld,
+    });
+  }
+
   private describeMission(): string {
     if (this.level.presentation === 'notation') {
-      return translate('mission.notation');
+      return translate(this.isIon ? 'mission.ionNotation' : 'mission.notation');
+    }
+    if (this.isIon) {
+      return translate('mission.ionTile', {
+        ion: this.ionSymbol,
+        element: localize(this.targetElement.name),
+        massNumber: this.level.targetMassNumber,
+      });
     }
     return translate('mission.tile', {
       element: localize(this.targetElement.name),
@@ -258,6 +315,7 @@ export class AtomBuilderScene extends Phaser.Scene {
         massNumber: this.level.targetMassNumber,
         atomicNumber: this.targetElement.atomicNumber,
         fontSize: 100,
+        charge: this.targetCharge,
       });
       if (showsFormulaHint) {
         this.createTargetHint(translate('level.notationHint'));
@@ -265,6 +323,10 @@ export class AtomBuilderScene extends Phaser.Scene {
       return;
     }
 
+    if (this.isIon) {
+      this.createIonTileTarget(showsFormulaHint);
+      return;
+    }
     createElementTile(this, leftColumnX, 172, {
       size: 110,
       symbol: this.targetElement.symbol,
@@ -282,6 +344,46 @@ export class AtomBuilderScene extends Phaser.Scene {
       .setOrigin(0.5);
     if (showsFormulaHint) {
       this.createTargetHint(translate('level.massNumberHint'));
+    }
+  }
+
+  /** Íon no cartão: elemento, A e a carga (com cátion ou ânion por extenso). */
+  private createIonTileTarget(showsFormulaHint: boolean): void {
+    createElementTile(this, leftColumnX, 162, {
+      size: 96,
+      symbol: this.targetElement.symbol,
+      atomicNumber: this.targetElement.atomicNumber,
+      name: localize(this.targetElement.name),
+      accentColor: themeColors.primary,
+    });
+    const ionKind = classifyIon(this.targetCharge) === 'cation' ? 'cation' : 'anion';
+    const labels = [
+      {
+        text: translate('level.massNumber', { massNumber: this.level.targetMassNumber }),
+        positionY: 230,
+        color: themeColors.highlight,
+      },
+      {
+        text: translate('level.ionCharge', {
+          charge: formatCharge(this.targetCharge),
+          kind: translate(`ion.kind.${ionKind}`),
+        }),
+        positionY: 258,
+        color: themeColors.accent,
+      },
+    ];
+    for (const label of labels) {
+      this.add
+        .text(leftColumnX, label.positionY, label.text, {
+          fontFamily,
+          fontSize: '20px',
+          fontStyle: 'bold',
+          color: label.color,
+        })
+        .setOrigin(0.5);
+    }
+    if (showsFormulaHint) {
+      this.createTargetHint(translate('level.chargeHint'));
     }
   }
 
@@ -424,7 +526,7 @@ export class AtomBuilderScene extends Phaser.Scene {
       return translate(Phaser.Utils.Array.GetRandom([...notationOpeningKeys]));
     }
     return translate(Phaser.Utils.Array.GetRandom([...tileOpeningKeys]), {
-      element: localize(this.targetElement.name),
+      element: this.isIon ? this.ionSymbol : localize(this.targetElement.name),
     });
   }
 
@@ -499,10 +601,7 @@ export class AtomBuilderScene extends Phaser.Scene {
       this.completeLevel();
       return;
     }
-    // No tutorial, errar faz parte de aprender: não custa estrela.
-    if (this.level.guidance !== 'step-by-step') {
-      this.mistakeCount += 1;
-    }
+    this.countMistake();
     soundService.playMistake();
     this.mascot.say(this.describeMistake(mostImportantMistake), 'sad');
     this.cameras.main.shake(180, 0.006);
@@ -527,8 +626,36 @@ export class AtomBuilderScene extends Phaser.Scene {
       case 'wrong-neutron-count':
         return translate('feedback.wrongNeutrons');
       case 'wrong-electron-count':
+        if (this.isIon) {
+          return this.describeIonElectronMistake();
+        }
         return translate('feedback.wrongElectrons', {
           charge: formatCharge(getElectricCharge(this.currentComposition)),
+        });
+    }
+  }
+
+  private describeIonElectronMistake(): string {
+    const currentCharge = formatCharge(getElectricCharge(this.currentComposition));
+    switch (classifyIonElectronMistake(this.currentComposition, this.targetComposition)) {
+      case 'kept-neutral': {
+        const changedElectrons = Math.abs(this.targetCharge);
+        return translate('feedback.ion.keptNeutral', {
+          ion: this.ionSymbol,
+          charge: formatCharge(this.targetCharge),
+          action: translate(
+            this.targetCharge > 0 ? 'feedback.ion.action.lost' : 'feedback.ion.action.gained',
+          ),
+          count: changedElectrons,
+          particle: nameParticleCount('electronCount', changedElectrons),
+        });
+      }
+      case 'wrong-direction':
+        return translate('feedback.ion.wrongDirection', { charge: currentCharge });
+      case 'wrong-amount':
+        return translate('feedback.ion.wrongAmount', {
+          charge: currentCharge,
+          targetCharge: formatCharge(this.targetCharge),
         });
     }
   }
@@ -557,19 +684,33 @@ export class AtomBuilderScene extends Phaser.Scene {
   }
 
   private saveCampaignCompletion(stars: StarRating): LevelResultPanelOptions {
-    const completion = recordLevelCompletion(saveService.loadProgress(), {
+    const previousProgress = saveService.loadProgress();
+    const isFirstCompletion = !isLevelCompleted(previousProgress, this.level.id);
+    const completion = recordLevelCompletion(previousProgress, {
       levelId: this.level.id,
       stars,
       elementSymbol: this.targetElement.symbol,
     });
     saveService.saveProgress(completion.updatedProgress);
-    const hasNextLevel = this.levelIndex < atomBuilderLevels.length - 1;
+    const hasNextLevel = this.levelIndex < campaignLevels.length - 1;
     return {
       ...this.describeResultBasics(stars, completion),
+      highlightLine: isFirstCompletion ? this.describeUnlockedWorld() : undefined,
       onNext: hasNextLevel ? () => this.startLevel(this.levelIndex + 1) : undefined,
       closingMessage: translate('result.allLevelsDone'),
       onRetry: () => this.startLevel(this.levelIndex),
     };
+  }
+
+  /** Ao concluir a última fase de um mundo, anuncia o próximo. */
+  private describeUnlockedWorld(): string | undefined {
+    const location = locateCampaignLevel(this.levelIndex);
+    const isLastOfWorld = location.levelIndexInWorld === location.levelCountInWorld - 1;
+    if (!isLastOfWorld || this.levelIndex >= campaignLevels.length - 1) {
+      return undefined;
+    }
+    const nextWorld = locateCampaignLevel(this.levelIndex + 1).world;
+    return translate('result.worldUnlocked', { world: translate(`world.${nextWorld.id}.name`) });
   }
 
   /** Desafio do dia: conta a sequência de dias e descobre o elemento, sem estrelas de fase. */
@@ -603,9 +744,10 @@ export class AtomBuilderScene extends Phaser.Scene {
   private describeResultBasics(
     stars: StarRating,
     completion: LevelCompletionResult,
-  ): Pick<LevelResultPanelOptions, 'stars' | 'newlyDiscoveredElement' | 'onMenu'> {
+  ): Pick<LevelResultPanelOptions, 'stars' | 'newlyDiscoveredElement' | 'onMenu' | 'titleKey'> {
     return {
       stars,
+      titleKey: this.isIon ? 'result.ionSuccess' : 'result.success',
       newlyDiscoveredElement: completion.isNewElementDiscovery ? this.targetElement : undefined,
       onMenu: () => this.scene.start(SceneKeys.Menu),
     };
@@ -634,7 +776,7 @@ export class AtomBuilderScene extends Phaser.Scene {
       return;
     }
     new LessonSequence(this, {
-      cardIds: ['recipe'],
+      cardIds: [this.isIon ? 'ionRecipe' : 'recipe'],
       finishLabelKey: 'lesson.gotIt',
       canSkip: false,
       isOverlay: true,

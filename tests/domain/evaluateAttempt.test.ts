@@ -1,13 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { getElementBySymbol } from '../../src/content/contentRepository';
-import {
-  evaluateAttempt,
-  getNeutralTargetComposition,
-} from '../../src/domain/level/evaluateAttempt';
+import { evaluateAttempt, getTargetComposition } from '../../src/domain/level/evaluateAttempt';
 
-describe('getNeutralTargetComposition', () => {
+describe('getTargetComposition', () => {
+  it('tira elétrons do cátion e põe no ânion', () => {
+    expect(getTargetComposition(getElementBySymbol('Na'), 23, 1).electronCount).toBe(10);
+    expect(getTargetComposition(getElementBySymbol('O'), 16, -2).electronCount).toBe(10);
+    expect(getTargetComposition(getElementBySymbol('H'), 1, 1).electronCount).toBe(0);
+  });
+
+  it('recusa carga que deixaria elétrons negativos', () => {
+    expect(() => getTargetComposition(getElementBySymbol('H'), 1, 2)).toThrow(RangeError);
+  });
+
   it('calcula prótons = Z, nêutrons = A − Z e elétrons = Z', () => {
-    expect(getNeutralTargetComposition(getElementBySymbol('C'), 14)).toEqual({
+    expect(getTargetComposition(getElementBySymbol('C'), 14)).toEqual({
       protonCount: 6,
       neutronCount: 8,
       electronCount: 6,
@@ -15,7 +22,7 @@ describe('getNeutralTargetComposition', () => {
   });
 
   it('rejeita número de massa menor que Z', () => {
-    expect(() => getNeutralTargetComposition(getElementBySymbol('C'), 5)).toThrow(RangeError);
+    expect(() => getTargetComposition(getElementBySymbol('C'), 5)).toThrow(RangeError);
   });
 });
 

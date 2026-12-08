@@ -1,8 +1,14 @@
 import Phaser from 'phaser';
-import { atomBuilderLevels } from '../content/contentRepository';
+import {
+  campaignLevels,
+  campaignWorlds,
+  locateCampaignLevel,
+  type CampaignWorld,
+} from '../content/contentRepository';
 import { SceneKeys, type AtomBuilderSceneData } from '../config/sceneKeys';
 import { fontFamily, themeColors, toColorNumber } from '../config/theme';
 import type { LevelDefinition } from '../domain/level/LevelDefinition';
+import { firstCampaignIndexOfWorld } from '../domain/progression/campaign';
 import { findNextLockedSkin, starsRequiredBySkin } from '../domain/progression/mascotSkins';
 import {
   countTotalStars,
@@ -12,44 +18,77 @@ import {
 } from '../domain/progression/PlayerProgress';
 import { translate } from '../services/i18n/i18n';
 import { saveService, soundService } from '../services/serviceRegistry';
-import { createButton } from '../ui/Button';
+import { createButton, type Button } from '../ui/Button';
+import { formatNuclideLabel } from '../ui/ionText';
 import { designCenter } from '../ui/layout';
 import { translateSkinName } from '../ui/mascot/skinNames';
 import { drawSceneBackground } from '../ui/SceneBackground';
 
 type LevelCellState = 'completed' | 'next' | 'locked';
 
+export interface LevelSelectSceneData {
+  /** Mundo aberto ao entrar. Sem valor: o mundo da próxima fase a jogar. */
+  readonly worldIndex?: number;
+}
+
 const columnCount = 6;
 const cellWidth = 160;
 const cellHeight = 105;
 const cellGap = 20;
-const gridTop = 200;
+const gridTop = 238;
 const maximumStarsPerLevel = 3;
+const levelCountsByWorld = campaignWorlds.map((world) => world.levels.length);
 
-/** Mapa das fases: mostra as estrelas de cada uma e deixa rejogar as concluídas. */
+/** Mapa das fases por mundo: estrelas de cada uma e rejogar as concluídas. */
 export class LevelSelectScene extends Phaser.Scene {
+  private selectedWorldIndex = 0;
+
   constructor() {
     super(SceneKeys.LevelSelect);
+  }
+
+  init(sceneData: LevelSelectSceneData): void {
+    const nextLevelIndex = this.findNextLevelIndex(saveService.loadProgress());
+    this.selectedWorldIndex =
+      sceneData.worldIndex ?? locateCampaignLevel(nextLevelIndex).worldIndex;
   }
 
   create(): void {
     const progress = saveService.loadProgress();
     drawSceneBackground(this);
     this.createHeader(progress);
+    this.createWorldTabs(progress);
 
-    const nextLevelIndex = findNextLevelIndex(
-      atomBuilderLevels.map((level) => level.id),
+    const world = campaignWorlds[this.selectedWorldIndex];
+    if (world === undefined) {
+      return;
+    }
+    if (!this.isWorldUnlocked(this.selectedWorldIndex, progress)) {
+      this.add
+        .text(designCenter.x, 420, translate('levelSelect.worldLocked'), {
+          fontFamily,
+          fontSize: '26px',
+          fontStyle: 'bold',
+          color: themeColors.textMuted,
+        })
+        .setOrigin(0.5);
+      return;
+    }
+    this.createLevelGrid(world, progress);
+  }
+
+  private findNextLevelIndex(progress: PlayerProgress): number {
+    return findNextLevelIndex(
+      campaignLevels.map((level) => level.id),
       progress,
     );
-    atomBuilderLevels.forEach((level, levelIndex) => {
-      let cellState: LevelCellState = 'locked';
-      if (isLevelCompleted(progress, level.id)) {
-        cellState = 'completed';
-      } else if (levelIndex <= nextLevelIndex) {
-        cellState = 'next';
-      }
-      this.createLevelCell(level, levelIndex, cellState, progress);
-    });
+  }
+
+  /** Um mundo abre quando todas as fases dos mundos anteriores estão concluídas. */
+  private isWorldUnlocked(worldIndex: number, progress: PlayerProgress): boolean {
+    return campaignWorlds
+      .slice(0, worldIndex)
+      .every((world) => world.levels.every((level) => isLevelCompleted(progress, level.id)));
   }
 
   private createHeader(progress: PlayerProgress): void {
@@ -61,9 +100,9 @@ export class LevelSelectScene extends Phaser.Scene {
       onClick: () => this.scene.start(SceneKeys.Menu),
     });
     this.add
-      .text(centerX, 55, translate('levelSelect.title'), {
+      .text(centerX, 50, translate('levelSelect.title'), {
         fontFamily,
-        fontSize: '48px',
+        fontSize: '44px',
         fontStyle: 'bold',
         color: themeColors.primary,
         padding: { x: 24, y: 24 },
@@ -75,21 +114,42 @@ export class LevelSelectScene extends Phaser.Scene {
     this.add
       .text(
         centerX,
-        112,
+        100,
         translate('levelSelect.stars', {
           stars: totalStars,
-          total: atomBuilderLevels.length * maximumStarsPerLevel,
+          total: campaignLevels.length * maximumStarsPerLevel,
         }),
-        { fontFamily, fontSize: '26px', fontStyle: 'bold', color: themeColors.highlight },
+        { fontFamily, fontSize: '24px', fontStyle: 'bold', color: themeColors.highlight },
       )
       .setOrigin(0.5);
     this.add
-      .text(centerX, 146, this.describeNextSkinGoal(totalStars), {
+      .text(centerX, 130, this.describeNextSkinGoal(totalStars), {
         fontFamily,
-        fontSize: '18px',
+        fontSize: '17px',
         color: themeColors.textMuted,
       })
       .setOrigin(0.5);
+  }
+
+  private createWorldTabs(progress: PlayerProgress): void {
+    const tabSpacing = 220;
+    campaignWorlds.forEach((world, worldIndex) => {
+      const isSelected = worldIndex === this.selectedWorldIndex;
+      const tabX = designCenter.x + (worldIndex - (campaignWorlds.length - 1) / 2) * tabSpacing;
+      const tab: Button = createButton(this, tabX, 180, {
+        label: `${worldIndex + 1}. ${translate(`world.${world.id}.name`)}`,
+        variant: isSelected ? 'accent' : 'secondary',
+        fontSize: 24,
+        onClick: () => {
+          soundService.playClick();
+          const sceneData: LevelSelectSceneData = { worldIndex };
+          this.scene.restart(sceneData);
+        },
+      });
+      if (!this.isWorldUnlocked(worldIndex, progress)) {
+        tab.setAlpha(0.5);
+      }
+    });
   }
 
   private describeNextSkinGoal(totalStars: number): string {
@@ -103,15 +163,31 @@ export class LevelSelectScene extends Phaser.Scene {
     });
   }
 
+  private createLevelGrid(world: CampaignWorld, progress: PlayerProgress): void {
+    const nextLevelIndex = this.findNextLevelIndex(progress);
+    const firstIndex = firstCampaignIndexOfWorld(levelCountsByWorld, this.selectedWorldIndex);
+    world.levels.forEach((level, levelIndexInWorld) => {
+      const campaignIndex = firstIndex + levelIndexInWorld;
+      let cellState: LevelCellState = 'locked';
+      if (isLevelCompleted(progress, level.id)) {
+        cellState = 'completed';
+      } else if (campaignIndex <= nextLevelIndex) {
+        cellState = 'next';
+      }
+      this.createLevelCell(level, levelIndexInWorld, campaignIndex, cellState, progress);
+    });
+  }
+
   private createLevelCell(
     level: LevelDefinition,
-    levelIndex: number,
+    levelIndexInWorld: number,
+    campaignIndex: number,
     cellState: LevelCellState,
     progress: PlayerProgress,
   ): void {
     const gridWidth = columnCount * cellWidth + (columnCount - 1) * cellGap;
-    const column = levelIndex % columnCount;
-    const row = Math.floor(levelIndex / columnCount);
+    const column = levelIndexInWorld % columnCount;
+    const row = Math.floor(levelIndexInWorld / columnCount);
     const cellX = designCenter.x - gridWidth / 2 + cellWidth / 2 + column * (cellWidth + cellGap);
     const cellY = gridTop + cellHeight / 2 + row * (cellHeight + cellGap);
 
@@ -128,18 +204,18 @@ export class LevelSelectScene extends Phaser.Scene {
     const levelNumber = this.add.text(
       cellX - cellWidth / 2 + 10,
       cellY - cellHeight / 2 + 6,
-      `${levelIndex + 1}`,
-      {
-        fontFamily,
-        fontSize: '16px',
-        fontStyle: 'bold',
-        color: themeColors.textMuted,
-      },
+      `${levelIndexInWorld + 1}`,
+      { fontFamily, fontSize: '16px', fontStyle: 'bold', color: themeColors.textMuted },
+    );
+    const targetLabel = formatNuclideLabel(
+      level.targetSymbol,
+      level.targetMassNumber,
+      level.targetCharge ?? 0,
     );
     const atomLabel = this.add
-      .text(cellX, cellY - 8, isLocked ? '?' : `${level.targetSymbol}-${level.targetMassNumber}`, {
+      .text(cellX, cellY - 8, isLocked ? '?' : targetLabel, {
         fontFamily,
-        fontSize: '30px',
+        fontSize: '28px',
         fontStyle: 'bold',
         color: isLocked ? themeColors.textMuted : themeColors.textPrimary,
       })
@@ -175,12 +251,12 @@ export class LevelSelectScene extends Phaser.Scene {
     }
     background
       .setInteractive({ useHandCursor: true })
-      .on('pointerup', () => this.startLevel(levelIndex));
+      .on('pointerup', () => this.startLevel(campaignIndex));
   }
 
-  private startLevel(levelIndex: number): void {
+  private startLevel(campaignIndex: number): void {
     soundService.playClick();
-    const sceneData: AtomBuilderSceneData = { mode: 'campaign', levelIndex };
+    const sceneData: AtomBuilderSceneData = { mode: 'campaign', levelIndex: campaignIndex };
     this.scene.start(SceneKeys.AtomBuilder, sceneData);
   }
 }

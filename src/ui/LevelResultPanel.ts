@@ -3,13 +3,15 @@ import { designCenter, designHeight, designWidth } from './layout';
 import { fontFamily, themeColors, toColorNumber } from '../config/theme';
 import type { ElementDefinition } from '../domain/element/ElementDefinition';
 import type { StarRating } from '../domain/progression/starRating';
-import { localize, translate } from '../services/i18n/i18n';
+import { localize, translate, type TranslationKey } from '../services/i18n/i18n';
 import { soundService } from '../services/serviceRegistry';
 import { createElementTile } from './ElementTile';
 import { createButton } from './Button';
 import { Mascot } from './mascot/Mascot';
 
 export interface LevelResultPanelOptions {
+  /** Título do painel; padrão "Átomo completo!". */
+  readonly titleKey?: TranslationKey;
   readonly stars: StarRating;
   readonly newlyDiscoveredElement?: ElementDefinition;
   /** Linha extra de destaque abaixo das estrelas (ex.: sequência de dias). */
@@ -45,7 +47,7 @@ export function showLevelResultPanel(scene: Phaser.Scene, options: LevelResultPa
       .rectangle(centerX, centerY, panelWidth, panelHeight, toColorNumber(themeColors.surface))
       .setStrokeStyle(3, toColorNumber(themeColors.primary)),
     scene.add
-      .text(centerX, panelTop + 50, translate('result.success'), {
+      .text(centerX, panelTop + 50, translate(options.titleKey ?? 'result.success'), {
         fontFamily,
         fontSize: '44px',
         fontStyle: 'bold',

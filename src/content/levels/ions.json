@@ -1,0 +1,212 @@
+[
+  {
+    "id": "ion-01",
+    "targetSymbol": "Li",
+    "targetMassNumber": 7,
+    "targetCharge": 1,
+    "presentation": "tile",
+    "guidance": "step-by-step",
+    "showLiveReadout": true,
+    "lessonIds": ["ion", "cation"],
+    "intro": {
+      "pt-BR": "O lítio perde 1 elétron e vira Li⁺: 3 prótons e só 2 elétrons.",
+      "en": "Lithium loses 1 electron and becomes Li⁺: 3 protons and only 2 electrons."
+    }
+  },
+  {
+    "id": "ion-02",
+    "targetSymbol": "F",
+    "targetMassNumber": 19,
+    "targetCharge": -1,
+    "presentation": "tile",
+    "guidance": "show-targets",
+    "showLiveReadout": true,
+    "lessonIds": ["anion"],
+    "intro": {
+      "pt-BR": "O flúor ganha 1 elétron e vira F⁻: 9 prótons e 10 elétrons. Mais elétrons que prótons dá carga negativa.",
+      "en": "Fluorine gains 1 electron and becomes F⁻: 9 protons and 10 electrons. More electrons than protons means a negative charge."
+    }
+  },
+  {
+    "id": "ion-03",
+    "targetSymbol": "Na",
+    "targetMassNumber": 23,
+    "targetCharge": 1,
+    "presentation": "tile",
+    "guidance": "show-targets",
+    "showLiveReadout": true,
+    "lessonIds": ["octet"],
+    "intro": {
+      "pt-BR": "O sódio tem 1 elétron sobrando na última camada. Ele perde esse elétron e fica com 8 na camada de fora, como o neônio.",
+      "en": "Sodium has 1 extra electron in its outer shell. It loses it and ends up with 8 in the outer shell, like neon."
+    }
+  },
+  {
+    "id": "ion-04",
+    "targetSymbol": "O",
+    "targetMassNumber": 16,
+    "targetCharge": -2,
+    "presentation": "tile",
+    "guidance": "formulas",
+    "showLiveReadout": true,
+    "askDirection": true,
+    "lessonIds": ["ionRecipe"],
+    "intro": {
+      "pt-BR": "Carga 2− quer dizer 2 elétrons a mais. Use a receita: elétrons = Z − carga.",
+      "en": "A 2− charge means 2 extra electrons. Use the recipe: electrons = Z − charge."
+    }
+  },
+  {
+    "id": "ion-05",
+    "targetSymbol": "Mg",
+    "targetMassNumber": 24,
+    "targetCharge": 2,
+    "presentation": "tile",
+    "guidance": "formulas",
+    "showLiveReadout": true,
+    "askDirection": true,
+    "intro": {
+      "pt-BR": "Metais costumam perder elétrons e virar cátions. O magnésio perde 2.",
+      "en": "Metals usually lose electrons and become cations. Magnesium loses 2."
+    }
+  },
+  {
+    "id": "ion-06",
+    "targetSymbol": "H",
+    "targetMassNumber": 1,
+    "targetCharge": 1,
+    "presentation": "tile",
+    "guidance": "formulas",
+    "showLiveReadout": true,
+    "intro": {
+      "pt-BR": "Fase bônus! O H⁺ não tem nenhum elétron: é só um próton. Ele é a estrela dos ácidos.",
+      "en": "Bonus level! H⁺ has no electrons at all: it's just a proton. It's the star of acids."
+    }
+  },
+  {
+    "id": "ion-07",
+    "targetSymbol": "Cl",
+    "targetMassNumber": 35,
+    "targetCharge": -1,
+    "presentation": "tile",
+    "guidance": "formulas",
+    "showLiveReadout": false,
+    "askDirection": true,
+    "intro": {
+      "pt-BR": "Ametais costumam ganhar elétrons e virar ânions. O cloreto (Cl⁻) está no sal de cozinha.",
+      "en": "Nonmetals usually gain electrons and become anions. Chloride (Cl⁻) is in table salt."
+    }
+  },
+  {
+    "id": "ion-08",
+    "targetSymbol": "Al",
+    "targetMassNumber": 27,
+    "targetCharge": 3,
+    "presentation": "tile",
+    "guidance": "formulas",
+    "showLiveReadout": false,
+    "askDirection": true
+  },
+  {
+    "id": "ion-09",
+    "targetSymbol": "N",
+    "targetMassNumber": 14,
+    "targetCharge": -3,
+    "presentation": "tile",
+    "guidance": "none",
+    "showLiveReadout": false,
+    "intro": {
+      "pt-BR": "Desafio! Carga 3−: conte bem os elétrons.",
+      "en": "Challenge! A 3− charge: count the electrons carefully."
+    }
+  },
+  {
+    "id": "ion-10",
+    "targetSymbol": "K",
+    "targetMassNumber": 39,
+    "targetCharge": 1,
+    "presentation": "notation",
+    "guidance": "formulas",
+    "showLiveReadout": false,
+    "intro": {
+      "pt-BR": "Nova notação: a carga fica no canto de cima, à direita do símbolo. É assim que aparece no ENEM.",
+      "en": "New notation: the charge goes in the top right corner of the symbol. That's how it shows up in exams."
+    }
+  },
+  {
+    "id": "ion-11",
+    "targetSymbol": "S",
+    "targetMassNumber": 32,
+    "targetCharge": -2,
+    "presentation": "notation",
+    "guidance": "formulas",
+    "showLiveReadout": false,
+    "askDirection": true
+  },
+  {
+    "id": "ion-12",
+    "targetSymbol": "Ca",
+    "targetMassNumber": 40,
+    "targetCharge": 2,
+    "presentation": "notation",
+    "guidance": "none",
+    "showLiveReadout": false,
+    "lessonIds": ["isoelectronic"],
+    "intro": {
+      "pt-BR": "O Ca²⁺ fica com 18 elétrons, o mesmo número do argônio.",
+      "en": "Ca²⁺ ends up with 18 electrons, the same as argon."
+    }
+  },
+  {
+    "id": "ion-13",
+    "targetSymbol": "Li",
+    "targetMassNumber": 7,
+    "targetCharge": 1,
+    "presentation": "notation",
+    "guidance": "none",
+    "showLiveReadout": false,
+    "intro": {
+      "pt-BR": "Fase bônus: o Li⁺ é o íon que se move dentro da bateria do seu celular!",
+      "en": "Bonus level: Li⁺ is the ion moving inside your phone's battery!"
+    }
+  },
+  {
+    "id": "ion-14",
+    "targetSymbol": "P",
+    "targetMassNumber": 31,
+    "targetCharge": -3,
+    "presentation": "notation",
+    "guidance": "none",
+    "showLiveReadout": false,
+    "intro": {
+      "pt-BR": "Desafio: carga 3− e sem dicas.",
+      "en": "Challenge: a 3− charge and no hints."
+    }
+  },
+  {
+    "id": "ion-15",
+    "targetSymbol": "Cl",
+    "targetMassNumber": 37,
+    "targetCharge": -1,
+    "presentation": "notation",
+    "guidance": "none",
+    "showLiveReadout": false,
+    "intro": {
+      "pt-BR": "Desafio: isótopo e íon ao mesmo tempo!",
+      "en": "Challenge: isotope and ion at the same time!"
+    }
+  },
+  {
+    "id": "ion-16",
+    "targetSymbol": "S",
+    "targetMassNumber": 34,
+    "targetCharge": -2,
+    "presentation": "notation",
+    "guidance": "none",
+    "showLiveReadout": false,
+    "intro": {
+      "pt-BR": "Desafio final: o enxofre-34 é um isótopo raro do enxofre. Monte o íon dele!",
+      "en": "Final challenge: sulfur-34 is a rare sulfur isotope. Build its ion!"
+    }
+  }
+]

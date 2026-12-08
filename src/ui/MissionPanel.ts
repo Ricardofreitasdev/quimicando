@@ -3,7 +3,7 @@ import { fontFamily, themeColors, toColorNumber } from '../config/theme';
 import type { AtomComposition } from '../domain/atom/Atom';
 import { particleBuildOrder, type ParticleCountKey } from '../domain/level/guideSteps';
 import type { LevelGuidance } from '../domain/level/LevelDefinition';
-import { translate } from '../services/i18n/i18n';
+import { translate, type TranslationKey } from '../services/i18n/i18n';
 import { createPanel } from './Panel';
 import { particleAppearances } from './particleAppearance';
 
@@ -29,6 +29,8 @@ export class MissionPanel {
     topY: number,
     private readonly guidance: LevelGuidance,
     private readonly target: AtomComposition,
+    /** Íon: a fórmula dos elétrons vira "= Z − carga". */
+    private readonly isIon = false,
   ) {
     const panelHeight = headerHeight + rowHeight * particleBuildOrder.length + 10;
     createPanel(scene, centerX, topY + panelHeight / 2, panelWidth, panelHeight);
@@ -90,9 +92,9 @@ export class MissionPanel {
 
     if (this.guidance === 'formulas') {
       this.scene.add
-        .text(left + 170, rowY, translate(`mission.formula.${particleKey}`), {
+        .text(left + 146, rowY, translate(this.formulaKeyFor(particleKey)), {
           fontFamily,
-          fontSize: '18px',
+          fontSize: '17px',
           color: themeColors.highlight,
         })
         .setOrigin(0, 0.5);
@@ -117,5 +119,12 @@ export class MissionPanel {
       .setVisible(false);
 
     return { valueText, checkText };
+  }
+
+  private formulaKeyFor(particleKey: ParticleCountKey): TranslationKey {
+    if (this.isIon && particleKey === 'electronCount') {
+      return 'mission.formula.ionElectronCount';
+    }
+    return `mission.formula.${particleKey}`;
   }
 }
