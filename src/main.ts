@@ -1,6 +1,7 @@
 import '@fontsource-variable/nunito';
 import Phaser from 'phaser';
 import { gameConfig } from './config/gameConfig';
+import { watchOrientationChanges } from './ui/layout';
 
 /** O canvas só desenha com a fonte se ela já estiver carregada. */
 async function loadGameFonts(): Promise<void> {
@@ -15,4 +16,4 @@ async function loadGameFonts(): Promise<void> {
 }
 
 await loadGameFonts();
-new Phaser.Game(gameConfig);
+watchOrientationChanges(new Phaser.Game(gameConfig));

@@ -4,7 +4,7 @@ import { classifyIon } from '../domain/ion/ionCharge';
 import { translate } from '../services/i18n/i18n';
 import { soundService } from '../services/serviceRegistry';
 import { createButton, type Button } from './Button';
-import { designCenter, designHeight, designWidth } from './layout';
+import { addScreenBackdrop, byOrientation, getDesignCenter } from './layout';
 import { Mascot } from './mascot/Mascot';
 import { createPanel } from './Panel';
 
@@ -30,8 +30,8 @@ export function showIonDirectionQuestion(
   scene: Phaser.Scene,
   options: IonDirectionQuestionOptions,
 ): void {
-  const centerX = designCenter.x;
-  const panelCenterY = 345;
+  const centerX = getDesignCenter().x;
+  const panelCenterY = byOrientation(345, 560);
   const questionObjects: QuestionObject[] = [];
   const keep = <Kept extends QuestionObject>(questionObject: Kept): Kept => {
     questionObject.setDepth(overlayDepth);
@@ -39,14 +39,13 @@ export function showIonDirectionQuestion(
     return questionObject;
   };
 
-  keep(
-    scene.add
-      .rectangle(centerX, designCenter.y, designWidth * 5, designHeight * 5, 0x05070f, 0.88)
-      .setInteractive(),
-  );
+  keep(addScreenBackdrop(scene, 0x05070f, 0.88));
   keep(createPanel(scene, centerX, panelCenterY, 620, 330, { borderColor: themeColors.accent }));
   const mascot = keep(
-    new Mascot(scene, centerX - 370, 62, { pixelScale: 3, bubbleMaximumWidth: 700 }),
+    new Mascot(scene, byOrientation(centerX - 370, 70), byOrientation(62, 250), {
+      pixelScale: 3,
+      bubbleMaximumWidth: byOrientation(700, 560),
+    }),
   );
   mascot.say(
     translate('question.direction', { element: options.elementName, ion: options.ionSymbol }),
@@ -92,13 +91,13 @@ export function showIonDirectionQuestion(
   };
 
   const answerButtons: Button[] = [
-    createButton(scene, centerX - 150, panelCenterY + 95, {
+    createButton(scene, centerX - 145, panelCenterY + 95, {
       label: translate('question.loses'),
       variant: 'primary',
       fontSize: 26,
       onClick: () => answer(true),
     }),
-    createButton(scene, centerX + 150, panelCenterY + 95, {
+    createButton(scene, centerX + 145, panelCenterY + 95, {
       label: translate('question.gains'),
       variant: 'accent',
       fontSize: 26,

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { designCenter, designHeight, designWidth } from './layout';
+import { addScreenBackdrop, byOrientation, getDesignCenter } from './layout';
 import { fontFamily, themeColors, toColorNumber } from '../config/theme';
 import type { ElementDefinition } from '../domain/element/ElementDefinition';
 import type { StarRating } from '../domain/progression/starRating';
@@ -14,6 +14,8 @@ export interface LevelResultPanelOptions {
   readonly titleKey?: TranslationKey;
   readonly stars: StarRating;
   readonly newlyDiscoveredElement?: ElementDefinition;
+  /** Destaque com fórmula e curiosidade (fases de ligação), no lugar do elemento descoberto. */
+  readonly featuredFact?: { readonly headline: string; readonly text: string };
   /** Linha extra de destaque abaixo das estrelas (ex.: sequência de dias). */
   readonly highlightLine?: string;
   /** Sem valor: no lugar do botão "Próxima" aparece `closingMessage`. */
@@ -25,22 +27,18 @@ export interface LevelResultPanelOptions {
 
 const maximumStars = 3;
 const starRevealDelayMilliseconds = 250;
-const panelWidth = 720;
 const panelHeight = 520;
 const overlayDepth = 200;
 
 type LayeredGameObject = Phaser.GameObjects.Components.Depth;
 
 export function showLevelResultPanel(scene: Phaser.Scene, options: LevelResultPanelOptions): void {
-  const centerX = designCenter.x;
-  const centerY = designCenter.y;
+  const { x: centerX, y: centerY } = getDesignCenter();
+  const panelWidth = byOrientation(720, 690);
   const panelTop = centerY - panelHeight / 2;
 
   // Overlay interativo impede cliques no jogo por trás do painel.
-  scene.add
-    .rectangle(centerX, centerY, designWidth * 5, designHeight * 5, 0x000000, 0.7)
-    .setInteractive()
-    .setDepth(overlayDepth);
+  addScreenBackdrop(scene, 0x000000, 0.7).setDepth(overlayDepth);
 
   const panelElements: LayeredGameObject[] = [
     scene.add
@@ -82,6 +80,17 @@ export function showLevelResultPanel(scene: Phaser.Scene, options: LevelResultPa
         centerX,
         panelTop + (options.highlightLine === undefined ? 280 : 318),
         options.newlyDiscoveredElement,
+      ),
+    );
+  }
+
+  if (options.featuredFact !== undefined) {
+    panelElements.push(
+      ...createFactSection(
+        scene,
+        centerX,
+        panelTop + (options.highlightLine === undefined ? 280 : 318),
+        options.featuredFact,
       ),
     );
   }
@@ -194,6 +203,41 @@ function createDiscoverySection(
         fontSize: '20px',
         color: themeColors.textPrimary,
         wordWrap: { width: 420 },
+      })
+      .setOrigin(0, 0.5),
+  ];
+}
+
+function createFactSection(
+  scene: Phaser.Scene,
+  centerX: number,
+  centerY: number,
+  fact: { readonly headline: string; readonly text: string },
+): LayeredGameObject[] {
+  const headlineX = centerX - 230;
+  return [
+    scene.add
+      .text(centerX, centerY - 95, translate('result.formed'), {
+        fontFamily,
+        fontSize: '24px',
+        fontStyle: 'bold',
+        color: themeColors.highlight,
+      })
+      .setOrigin(0.5),
+    scene.add
+      .text(headlineX, centerY + 5, fact.headline, {
+        fontFamily,
+        fontSize: '52px',
+        fontStyle: 'bold',
+        color: themeColors.primary,
+      })
+      .setOrigin(0.5),
+    scene.add
+      .text(headlineX + 100, centerY + 5, fact.text, {
+        fontFamily,
+        fontSize: '20px',
+        color: themeColors.textPrimary,
+        wordWrap: { width: 400 },
       })
       .setOrigin(0, 0.5),
   ];

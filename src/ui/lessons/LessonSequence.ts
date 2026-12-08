@@ -3,14 +3,12 @@ import { themeColors, toColorNumber } from '../../config/theme';
 import { translate, type TranslationKey } from '../../services/i18n/i18n';
 import { soundService } from '../../services/serviceRegistry';
 import { createButton, type Button } from '../Button';
-import { designCenter, designHeight, designWidth } from '../layout';
+import { addScreenBackdrop } from '../layout';
 import { Mascot } from '../mascot/Mascot';
 import { createPanel } from '../Panel';
 import {
+  getLessonCardGeometry,
   LessonCardRenderer,
-  lessonCardCenterY,
-  lessonCardHeight,
-  lessonCardWidth,
   lessonCards,
   type LessonCardId,
 } from './lessonCards';
@@ -49,36 +47,40 @@ export class LessonSequence {
     this.scene = scene;
     this.options = options;
     this.renderer = new LessonCardRenderer(scene);
-    const centerX = designCenter.x;
+    const geometry = getLessonCardGeometry();
+    const centerX = geometry.centerX;
 
     if (options.isOverlay) {
-      this.own(
-        scene.add
-          .rectangle(centerX, designCenter.y, designWidth * 5, designHeight * 5, 0x05070f, 0.88)
-          .setInteractive(),
-      );
+      this.own(addScreenBackdrop(scene, 0x05070f, 0.88));
     }
     this.own(
-      createPanel(scene, centerX, lessonCardCenterY, lessonCardWidth, lessonCardHeight, {
+      createPanel(scene, centerX, geometry.centerY, geometry.width, geometry.height, {
         borderColor: themeColors.primary,
       }),
     );
     this.mascot = this.own(
-      new Mascot(scene, centerX - 370, 62, { pixelScale: 3, bubbleMaximumWidth: 700 }),
+      new Mascot(scene, geometry.mascotX, geometry.mascotY, {
+        pixelScale: 3,
+        bubbleMaximumWidth: geometry.mascotBubbleWidth,
+      }),
     );
 
     const hasSeveralCards = options.cardIds.length > 1;
     this.progressDots = options.cardIds.map((_, dotIndex) =>
       this.own(
         scene.add
-          .circle(centerX + (dotIndex - (options.cardIds.length - 1) / 2) * 28, 602, 7)
+          .circle(
+            centerX + (dotIndex - (options.cardIds.length - 1) / 2) * 28,
+            geometry.progressDotsY,
+            7,
+          )
           .setVisible(hasSeveralCards),
       ),
     );
 
     if (options.canSkip) {
       this.own(
-        createButton(scene, centerX - 300, 665, {
+        createButton(scene, centerX - geometry.width / 2 + 120, geometry.buttonsY, {
           label: translate('intro.skip'),
           variant: 'secondary',
           fontSize: 24,
@@ -87,12 +89,17 @@ export class LessonSequence {
       );
     }
     this.nextButton = this.own(
-      createButton(scene, options.canSkip ? centerX + 280 : centerX, 665, {
-        label: translate('intro.next'),
-        variant: 'accent',
-        fontSize: 32,
-        onClick: () => this.showNextCard(),
-      }),
+      createButton(
+        scene,
+        options.canSkip ? centerX + geometry.width / 2 - 140 : centerX,
+        geometry.buttonsY,
+        {
+          label: translate('intro.next'),
+          variant: 'accent',
+          fontSize: 32,
+          onClick: () => this.showNextCard(),
+        },
+      ),
     );
 
     this.renderCard();

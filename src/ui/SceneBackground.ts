@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { themeColors, toColorNumber } from '../config/theme';
-import { centerDesignArea, designHeight, designWidth } from './layout';
+import { centerDesignArea, getDesignSize } from './layout';
 
 const gridSpacing = 64;
 const starCount = 400;
@@ -14,6 +14,7 @@ const coverageMultiplier = 2;
  */
 export function drawSceneBackground(scene: Phaser.Scene): void {
   centerDesignArea(scene);
+  const { width: designWidth, height: designHeight } = getDesignSize();
   const left = -designWidth * coverageMultiplier;
   const top = -designHeight * coverageMultiplier;
   const right = designWidth * (coverageMultiplier + 1);

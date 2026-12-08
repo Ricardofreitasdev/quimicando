@@ -8,7 +8,8 @@ export interface PlayerProgress {
 export interface LevelCompletion {
   readonly levelId: string;
   readonly stars: StarRating;
-  readonly elementSymbol: string;
+  /** Elemento descoberto no álbum; fases de ligação não descobrem elemento. */
+  readonly elementSymbol?: string;
 }
 
 export interface LevelCompletionResult {
@@ -27,17 +28,18 @@ export function recordLevelCompletion(
 ): LevelCompletionResult {
   const previousStars = progress.levelStarsById[completion.levelId] ?? 0;
   const bestStars = Math.max(previousStars, completion.stars) as StarRating;
-  const isNewElementDiscovery = !progress.discoveredElementSymbols.includes(
-    completion.elementSymbol,
-  );
+  const discoveredSymbol = completion.elementSymbol;
+  const isNewElementDiscovery =
+    discoveredSymbol !== undefined && !progress.discoveredElementSymbols.includes(discoveredSymbol);
 
   return {
     isNewElementDiscovery,
     updatedProgress: {
       levelStarsById: { ...progress.levelStarsById, [completion.levelId]: bestStars },
-      discoveredElementSymbols: isNewElementDiscovery
-        ? [...progress.discoveredElementSymbols, completion.elementSymbol]
-        : progress.discoveredElementSymbols,
+      discoveredElementSymbols:
+        isNewElementDiscovery && discoveredSymbol !== undefined
+          ? [...progress.discoveredElementSymbols, discoveredSymbol]
+          : progress.discoveredElementSymbols,
     },
   };
 }

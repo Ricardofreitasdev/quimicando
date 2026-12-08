@@ -4,7 +4,6 @@ import {
   campaignLevels,
   findElementByAtomicNumber,
   getElementBySymbol,
-  locateCampaignLevel,
 } from '../content/contentRepository';
 import { SceneKeys, type AtomBuilderSceneData } from '../config/sceneKeys';
 import { fontFamily, textureKeys, themeColors, toColorNumber } from '../config/theme';
@@ -29,7 +28,7 @@ import {
   particleBuildOrder,
   type ParticleCountKey,
 } from '../domain/level/guideSteps';
-import type { LevelDefinition } from '../domain/level/LevelDefinition';
+import { isBondLevel, type LevelDefinition } from '../domain/level/LevelDefinition';
 import {
   isLevelCompleted,
   recordElementDiscovery,
@@ -54,20 +53,90 @@ import { createPanel } from '../ui/Panel';
 import { ParticleDispenser } from '../ui/ParticleDispenser';
 import { nameParticleCount, particleAppearances } from '../ui/particleAppearance';
 import { drawSceneBackground } from '../ui/SceneBackground';
+import { byOrientation } from '../ui/layout';
 import { StepGuide } from '../ui/StepGuide';
+import {
+  describeCampaignPosition,
+  describeUnlockedWorld,
+  hasNextCampaignLevel,
+  startCampaignLevel,
+} from './campaignNavigation';
 
 const maximumParticlesOfEachKind = 30;
-const atomCenter = { x: 640, y: 410 } as const;
 const atomDropRadius = 230;
-const leftColumnX = 190;
-const rightColumnX = 1080;
-const dispenserRowsY: Readonly<Record<ParticleCountKey, number>> = {
-  protonCount: 240,
-  neutronCount: 340,
-  electronCount: 440,
-};
 const resultPanelDelayMilliseconds = 900;
-const mascotPosition = { x: 425, y: 118 } as const;
+
+interface ScreenPosition {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Onde cada bloco da fase fica; o cartão do alvo é a referência dos textos dele. */
+interface AtomBuilderLayout {
+  readonly soundButtonX: number;
+  readonly helpButtonX: number;
+  readonly menuButtonX: number;
+  readonly mission: ScreenPosition;
+  readonly missionFontSize: number;
+  readonly mascot: ScreenPosition;
+  readonly mascotBubbleWidth: number;
+  readonly targetPanel: ScreenPosition;
+  readonly missionPanel: ScreenPosition;
+  readonly readout: ScreenPosition & { readonly width: number; readonly isSingleRow: boolean };
+  readonly atomCenter: ScreenPosition;
+  readonly modelNote: ScreenPosition;
+  readonly dispenserPanel: ScreenPosition & { readonly width: number; readonly height: number };
+  readonly dragHint: ScreenPosition;
+  readonly dispensers: Readonly<Record<ParticleCountKey, ScreenPosition>>;
+  readonly confirmButton: ScreenPosition;
+}
+
+const landscapeLayout: AtomBuilderLayout = {
+  soundButtonX: 975,
+  helpButtonX: 1095,
+  menuButtonX: 1200,
+  mission: { x: 640, y: 40 },
+  missionFontSize: 34,
+  mascot: { x: 425, y: 118 },
+  mascotBubbleWidth: 430,
+  targetPanel: { x: 190, y: 195 },
+  missionPanel: { x: 190, y: 325 },
+  readout: { x: 190, y: 580, width: 330, isSingleRow: false },
+  atomCenter: { x: 640, y: 410 },
+  modelNote: { x: 640, y: 648 },
+  dispenserPanel: { x: 1080, y: 340, width: 340, height: 380 },
+  dragHint: { x: 1080, y: 175 },
+  dispensers: {
+    protonCount: { x: 1080, y: 240 },
+    neutronCount: { x: 1080, y: 340 },
+    electronCount: { x: 1080, y: 440 },
+  },
+  confirmButton: { x: 1080, y: 590 },
+};
+
+/** Celular em pé: alvo e partículas lado a lado em cima, átomo no meio, botões embaixo. */
+const portraitLayout: AtomBuilderLayout = {
+  soundButtonX: 425,
+  helpButtonX: 530,
+  menuButtonX: 635,
+  mission: { x: 360, y: 108 },
+  missionFontSize: 30,
+  mascot: { x: 60, y: 185 },
+  mascotBubbleWidth: 560,
+  targetPanel: { x: 185, y: 360 },
+  missionPanel: { x: 535, y: 245 },
+  readout: { x: 360, y: 520, width: 690, isSingleRow: true },
+  atomCenter: { x: 360, y: 800 },
+  modelNote: { x: 360, y: 1262 },
+  dispenserPanel: { x: 360, y: 1135, width: 700, height: 210 },
+  dragHint: { x: 360, y: 575 },
+  dispensers: {
+    protonCount: { x: 190, y: 1085 },
+    neutronCount: { x: 190, y: 1185 },
+    electronCount: { x: 535, y: 1085 },
+  },
+  confirmButton: { x: 535, y: 1185 },
+};
 const cheerKeys = ['mascot.cheer.first', 'mascot.cheer.second', 'mascot.cheer.third'] as const;
 const tileOpeningKeys = [
   'mascot.levelStart.tile.first',
@@ -93,6 +162,7 @@ export class AtomBuilderScene extends Phaser.Scene {
   private mistakeCount = 0;
   private isLevelFinished = false;
 
+  private layout: AtomBuilderLayout = landscapeLayout;
   private atomView!: AtomView;
   private dispensers!: Record<ParticleCountKey, ParticleDispenser>;
   private missionPanel!: MissionPanel;
@@ -143,7 +213,7 @@ export class AtomBuilderScene extends Phaser.Scene {
   private findCampaignLevel(requestedIndex: number): LevelDefinition {
     this.levelIndex = Phaser.Math.Clamp(requestedIndex, 0, campaignLevels.length - 1);
     const level = campaignLevels[this.levelIndex];
-    if (level === undefined) {
+    if (level === undefined || isBondLevel(level)) {
       throw new Error(`Fase inexistente: índice ${this.levelIndex}`);
     }
     return level;
@@ -162,13 +232,14 @@ export class AtomBuilderScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.layout = byOrientation(landscapeLayout, portraitLayout);
     drawSceneBackground(this);
     this.createHeader();
     this.createTargetPanel();
     this.missionPanel = new MissionPanel(
       this,
-      leftColumnX,
-      325,
+      this.layout.missionPanel.x,
+      this.layout.missionPanel.y,
       this.level.guidance,
       this.targetComposition,
       this.isIon,
@@ -177,9 +248,9 @@ export class AtomBuilderScene extends Phaser.Scene {
     this.createAtomArea();
     this.createDispensers();
     this.createConfirmButton();
-    this.mascot = new Mascot(this, mascotPosition.x, mascotPosition.y, {
+    this.mascot = new Mascot(this, this.layout.mascot.x, this.layout.mascot.y, {
       pixelScale: 3,
-      bubbleMaximumWidth: 430,
+      bubbleMaximumWidth: this.layout.mascotBubbleWidth,
     });
     this.refreshAll();
     this.showLessonsThenStart();
@@ -227,27 +298,29 @@ export class AtomBuilderScene extends Phaser.Scene {
   private createHeader(): void {
     const headerTitle = this.isDailyChallenge
       ? translate('level.dailyTitle')
-      : this.describeCampaignPosition();
-    this.add.text(30, 22, headerTitle, {
+      : describeCampaignPosition(this.levelIndex);
+    this.add.text(byOrientation(30, 22), 22, headerTitle, {
       fontFamily,
-      fontSize: '22px',
+      fontSize: byOrientation('22px', '20px'),
       fontStyle: 'bold',
       color: this.isDailyChallenge ? themeColors.accent : themeColors.textMuted,
     });
 
     this.add
-      .text(atomCenter.x, 40, this.describeMission(), {
+      .text(this.layout.mission.x, this.layout.mission.y, this.describeMission(), {
         fontFamily,
-        fontSize: '34px',
+        fontSize: `${this.layout.missionFontSize}px`,
         fontStyle: 'bold',
         color: themeColors.primary,
+        align: 'center',
+        wordWrap: { width: byOrientation(620, 680) },
         // Margem para o brilho não ser cortado em retângulo.
         padding: { x: 32, y: 32 },
       })
       .setOrigin(0.5)
       .setShadow(0, 0, themeColors.primary, 14, true, true);
 
-    const soundButton = createButton(this, 975, 40, {
+    const soundButton = createButton(this, this.layout.soundButtonX, 40, {
       label: translate(soundService.isMuted() ? 'sound.off' : 'sound.on'),
       variant: 'secondary',
       fontSize: 20,
@@ -256,26 +329,17 @@ export class AtomBuilderScene extends Phaser.Scene {
         soundButton.setLabel(translate(isMuted ? 'sound.off' : 'sound.on'));
       },
     });
-    createButton(this, 1095, 40, {
+    createButton(this, this.layout.helpButtonX, 40, {
       label: '?',
       variant: 'secondary',
       fontSize: 22,
       onClick: () => this.openRecipeReminder(),
     });
-    createButton(this, 1200, 40, {
+    createButton(this, this.layout.menuButtonX, 40, {
       label: translate('level.menu'),
       variant: 'secondary',
       fontSize: 22,
       onClick: () => this.scene.start(SceneKeys.Menu),
-    });
-  }
-
-  private describeCampaignPosition(): string {
-    const location = locateCampaignLevel(this.levelIndex);
-    return translate('level.worldTitle', {
-      world: translate(`world.${location.world.id}.name`),
-      number: location.levelIndexInWorld + 1,
-      total: location.levelCountInWorld,
     });
   }
 
@@ -296,10 +360,17 @@ export class AtomBuilderScene extends Phaser.Scene {
     });
   }
 
+  /** Posição vertical no cartão do alvo, medida no layout de paisagem (centro em 195). */
+  private targetY(landscapeY: number): number {
+    return this.layout.targetPanel.y + landscapeY - landscapeLayout.targetPanel.y;
+  }
+
   private createTargetPanel(): void {
-    createPanel(this, leftColumnX, 195, 330, 230, { borderColor: themeColors.primary });
+    createPanel(this, this.layout.targetPanel.x, this.targetY(195), 330, 230, {
+      borderColor: themeColors.primary,
+    });
     this.add
-      .text(leftColumnX, 98, translate('mission.targetLabel'), {
+      .text(this.layout.targetPanel.x, this.targetY(98), translate('mission.targetLabel'), {
         fontFamily,
         fontSize: '16px',
         fontStyle: 'bold',
@@ -310,7 +381,7 @@ export class AtomBuilderScene extends Phaser.Scene {
     const showsFormulaHint = this.level.guidance !== 'none';
 
     if (this.level.presentation === 'notation') {
-      createIsotopeNotation(this, leftColumnX, 195, {
+      createIsotopeNotation(this, this.layout.targetPanel.x, this.targetY(195), {
         symbol: this.targetElement.symbol,
         massNumber: this.level.targetMassNumber,
         atomicNumber: this.targetElement.atomicNumber,
@@ -327,7 +398,7 @@ export class AtomBuilderScene extends Phaser.Scene {
       this.createIonTileTarget(showsFormulaHint);
       return;
     }
-    createElementTile(this, leftColumnX, 172, {
+    createElementTile(this, this.layout.targetPanel.x, this.targetY(172), {
       size: 110,
       symbol: this.targetElement.symbol,
       atomicNumber: this.targetElement.atomicNumber,
@@ -336,8 +407,8 @@ export class AtomBuilderScene extends Phaser.Scene {
     });
     this.add
       .text(
-        leftColumnX,
-        258,
+        this.layout.targetPanel.x,
+        this.targetY(258),
         translate('level.massNumber', { massNumber: this.level.targetMassNumber }),
         { fontFamily, fontSize: '22px', fontStyle: 'bold', color: themeColors.highlight },
       )
@@ -349,7 +420,7 @@ export class AtomBuilderScene extends Phaser.Scene {
 
   /** Íon no cartão: elemento, A e a carga (com cátion ou ânion por extenso). */
   private createIonTileTarget(showsFormulaHint: boolean): void {
-    createElementTile(this, leftColumnX, 162, {
+    createElementTile(this, this.layout.targetPanel.x, this.targetY(162), {
       size: 96,
       symbol: this.targetElement.symbol,
       atomicNumber: this.targetElement.atomicNumber,
@@ -360,7 +431,7 @@ export class AtomBuilderScene extends Phaser.Scene {
     const labels = [
       {
         text: translate('level.massNumber', { massNumber: this.level.targetMassNumber }),
-        positionY: 230,
+        positionY: this.targetY(230),
         color: themeColors.highlight,
       },
       {
@@ -368,13 +439,13 @@ export class AtomBuilderScene extends Phaser.Scene {
           charge: formatCharge(this.targetCharge),
           kind: translate(`ion.kind.${ionKind}`),
         }),
-        positionY: 258,
+        positionY: this.targetY(258),
         color: themeColors.accent,
       },
     ];
     for (const label of labels) {
       this.add
-        .text(leftColumnX, label.positionY, label.text, {
+        .text(this.layout.targetPanel.x, label.positionY, label.text, {
           fontFamily,
           fontSize: '20px',
           fontStyle: 'bold',
@@ -390,7 +461,7 @@ export class AtomBuilderScene extends Phaser.Scene {
   /** Lembrete da fórmula, só nas fases que ainda dão ajuda. */
   private createTargetHint(hint: string): void {
     this.add
-      .text(leftColumnX, 287, hint, {
+      .text(this.layout.targetPanel.x, this.targetY(287), hint, {
         fontFamily,
         fontSize: '16px',
         fontStyle: 'bold',
@@ -400,31 +471,37 @@ export class AtomBuilderScene extends Phaser.Scene {
   }
 
   private createReadoutPanel(): void {
-    const panelCenterY = 580;
-    createPanel(this, leftColumnX, panelCenterY, 330, 120);
+    const readout = this.layout.readout;
+    createPanel(this, readout.x, readout.y, readout.width, readout.isSingleRow ? 70 : 120);
 
     if (!this.level.showLiveReadout) {
       this.add
-        .text(leftColumnX, panelCenterY, translate('readout.hidden'), {
+        .text(readout.x, readout.y, translate('readout.hidden'), {
           fontFamily,
           fontSize: '22px',
           fontStyle: 'bold',
           color: themeColors.accent,
           align: 'center',
+          wordWrap: { width: readout.width - 30 },
         })
         .setOrigin(0.5);
       return;
     }
 
+    // Em retrato, as três linhas viram uma faixa: título, elemento e valores lado a lado.
+    const rowOffsetX = readout.isSingleRow ? readout.width / 3 : 0;
+    const titleY = readout.isSingleRow ? readout.y : readout.y - 38;
+    const elementY = readout.isSingleRow ? readout.y : readout.y - 4;
+    const valuesY = readout.isSingleRow ? readout.y : readout.y + 34;
     this.add
-      .text(leftColumnX, panelCenterY - 38, translate('readout.title'), {
+      .text(readout.x - rowOffsetX, titleY, translate('readout.title'), {
         fontFamily,
         fontSize: '16px',
         color: themeColors.textMuted,
       })
       .setOrigin(0.5);
     this.readoutElementText = this.add
-      .text(leftColumnX, panelCenterY - 4, '', {
+      .text(readout.x, elementY, '', {
         fontFamily,
         fontSize: '26px',
         fontStyle: 'bold',
@@ -432,7 +509,7 @@ export class AtomBuilderScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
     this.readoutValuesText = this.add
-      .text(leftColumnX, panelCenterY + 34, '', {
+      .text(readout.x + rowOffsetX, valuesY, '', {
         fontFamily,
         fontSize: '17px',
         color: themeColors.textPrimary,
@@ -442,11 +519,12 @@ export class AtomBuilderScene extends Phaser.Scene {
 
   private createAtomArea(): void {
     const glowColor = toColorNumber(themeColors.primary);
+    const atomCenter = this.layout.atomCenter;
     this.add.circle(atomCenter.x, atomCenter.y, 120, glowColor, 0.04);
     this.add.circle(atomCenter.x, atomCenter.y, 70, glowColor, 0.05);
     this.atomView = new AtomView(this, atomCenter.x, atomCenter.y);
     this.add
-      .text(atomCenter.x, 648, translate('level.modelNote'), {
+      .text(this.layout.modelNote.x, this.layout.modelNote.y, translate('level.modelNote'), {
         fontFamily,
         fontSize: '15px',
         fontStyle: 'italic',
@@ -456,9 +534,16 @@ export class AtomBuilderScene extends Phaser.Scene {
   }
 
   private createDispensers(): void {
-    createPanel(this, rightColumnX, 340, 340, 380);
+    const { dispenserPanel, dragHint, atomCenter } = this.layout;
+    createPanel(
+      this,
+      dispenserPanel.x,
+      dispenserPanel.y,
+      dispenserPanel.width,
+      dispenserPanel.height,
+    );
     this.add
-      .text(rightColumnX, 175, translate('level.dragHint'), {
+      .text(dragHint.x, dragHint.y, translate('level.dragHint'), {
         fontFamily,
         fontSize: '17px',
         color: themeColors.textMuted,
@@ -468,7 +553,8 @@ export class AtomBuilderScene extends Phaser.Scene {
     const dropTarget = { positionX: atomCenter.x, positionY: atomCenter.y, radius: atomDropRadius };
     const createDispenser = (particleKey: ParticleCountKey): ParticleDispenser => {
       const appearance = particleAppearances[particleKey];
-      return new ParticleDispenser(this, rightColumnX, dispenserRowsY[particleKey], {
+      const position = this.layout.dispensers[particleKey];
+      return new ParticleDispenser(this, position.x, position.y, {
         label: translate(appearance.nameKey),
         appearance,
         dropTarget,
@@ -485,12 +571,17 @@ export class AtomBuilderScene extends Phaser.Scene {
   }
 
   private createConfirmButton(): void {
-    this.confirmButton = createButton(this, rightColumnX, 590, {
-      label: translate('level.confirm'),
-      variant: 'success',
-      fontSize: 34,
-      onClick: () => this.confirmAttempt(),
-    });
+    this.confirmButton = createButton(
+      this,
+      this.layout.confirmButton.x,
+      this.layout.confirmButton.y,
+      {
+        label: translate('level.confirm'),
+        variant: 'success',
+        fontSize: 34,
+        onClick: () => this.confirmAttempt(),
+      },
+    );
   }
 
   /** O mascote é a voz do jogo: fala a introdução e, no tutorial, cada passo. */
@@ -505,7 +596,7 @@ export class AtomBuilderScene extends Phaser.Scene {
         return;
       }
       this.stepGuide = new StepGuide(this, {
-        atomCenter,
+        atomCenter: this.layout.atomCenter,
         dispensers: this.dispensers,
         confirmButton: this.confirmButton,
         announce: (instruction, hasAdvanced) =>
@@ -549,7 +640,7 @@ export class AtomBuilderScene extends Phaser.Scene {
     } else {
       soundService.playParticleRemoved();
     }
-    this.mascot.lookAt(atomCenter.x, atomCenter.y);
+    this.mascot.lookAt(this.layout.atomCenter.x, this.layout.atomCenter.y);
     if (this.stepGuide === undefined) {
       this.mascot.react('curious');
     }
@@ -692,25 +783,14 @@ export class AtomBuilderScene extends Phaser.Scene {
       elementSymbol: this.targetElement.symbol,
     });
     saveService.saveProgress(completion.updatedProgress);
-    const hasNextLevel = this.levelIndex < campaignLevels.length - 1;
+    const hasNextLevel = hasNextCampaignLevel(this.levelIndex);
     return {
       ...this.describeResultBasics(stars, completion),
-      highlightLine: isFirstCompletion ? this.describeUnlockedWorld() : undefined,
-      onNext: hasNextLevel ? () => this.startLevel(this.levelIndex + 1) : undefined,
+      highlightLine: isFirstCompletion ? describeUnlockedWorld(this.levelIndex) : undefined,
+      onNext: hasNextLevel ? () => startCampaignLevel(this, this.levelIndex + 1) : undefined,
       closingMessage: translate('result.allLevelsDone'),
-      onRetry: () => this.startLevel(this.levelIndex),
+      onRetry: () => startCampaignLevel(this, this.levelIndex),
     };
-  }
-
-  /** Ao concluir a última fase de um mundo, anuncia o próximo. */
-  private describeUnlockedWorld(): string | undefined {
-    const location = locateCampaignLevel(this.levelIndex);
-    const isLastOfWorld = location.levelIndexInWorld === location.levelCountInWorld - 1;
-    if (!isLastOfWorld || this.levelIndex >= campaignLevels.length - 1) {
-      return undefined;
-    }
-    const nextWorld = locateCampaignLevel(this.levelIndex + 1).world;
-    return translate('result.worldUnlocked', { world: translate(`world.${nextWorld.id}.name`) });
   }
 
   /** Desafio do dia: conta a sequência de dias e descobre o elemento, sem estrelas de fase. */
@@ -754,6 +834,7 @@ export class AtomBuilderScene extends Phaser.Scene {
   }
 
   private celebrate(): void {
+    const { atomCenter } = this.layout;
     const celebrationEmitter = this.add.particles(atomCenter.x, atomCenter.y, textureKeys.spark, {
       speed: { min: 150, max: 480 },
       lifespan: 900,
@@ -782,11 +863,6 @@ export class AtomBuilderScene extends Phaser.Scene {
       isOverlay: true,
       onFinish: () => undefined,
     });
-  }
-
-  private startLevel(levelIndex: number): void {
-    const sceneData: AtomBuilderSceneData = { mode: 'campaign', levelIndex };
-    this.scene.start(SceneKeys.AtomBuilder, sceneData);
   }
 }
 

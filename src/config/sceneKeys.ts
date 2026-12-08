@@ -4,6 +4,7 @@ export const SceneKeys = {
   ParticleIntro: 'ParticleIntroScene',
   LevelSelect: 'LevelSelectScene',
   AtomBuilder: 'AtomBuilderScene',
+  BondBuilder: 'BondBuilderScene',
   Album: 'AlbumScene',
 } as const;
 
@@ -14,4 +15,8 @@ export type AtomBuilderSceneData =
 export interface ParticleIntroSceneData {
   /** Fase aberta ao terminar a apresentação. Sem valor: volta ao menu. */
   readonly levelIndexAfterIntro?: number;
+}
+
+export interface BondBuilderSceneData {
+  readonly levelIndex: number;
 }

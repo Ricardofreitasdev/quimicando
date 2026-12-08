@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
 import { AlbumScene } from '../scenes/AlbumScene';
 import { AtomBuilderScene } from '../scenes/AtomBuilderScene';
+import { BondBuilderScene } from '../scenes/BondBuilderScene';
 import { BootScene } from '../scenes/BootScene';
 import { LevelSelectScene } from '../scenes/LevelSelectScene';
 import { MenuScene } from '../scenes/MenuScene';
 import { ParticleIntroScene } from '../scenes/ParticleIntroScene';
-import { designHeight, designWidth } from '../ui/layout';
+import { getDesignSize } from '../ui/layout';
 import { themeColors } from './theme';
 
 export const gameConfig: Phaser.Types.Core.GameConfig = {
@@ -15,8 +16,16 @@ export const gameConfig: Phaser.Types.Core.GameConfig = {
   scale: {
     mode: Phaser.Scale.EXPAND,
     autoCenter: Phaser.Scale.CENTER_BOTH,
-    width: designWidth,
-    height: designHeight,
+    width: getDesignSize().width,
+    height: getDesignSize().height,
   },
-  scene: [BootScene, MenuScene, ParticleIntroScene, LevelSelectScene, AtomBuilderScene, AlbumScene],
+  scene: [
+    BootScene,
+    MenuScene,
+    ParticleIntroScene,
+    LevelSelectScene,
+    AtomBuilderScene,
+    BondBuilderScene,
+    AlbumScene,
+  ],
 };

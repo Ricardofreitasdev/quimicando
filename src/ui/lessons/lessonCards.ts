@@ -8,7 +8,7 @@ import { createElementTile } from '../ElementTile';
 import { formatCharge } from '../formatCharge';
 import { formatIonSymbol } from '../ionText';
 import { createIsotopeNotation } from '../IsotopeNotation';
-import { designCenter } from '../layout';
+import { getDesignCenter, isPortraitLayout } from '../layout';
 import type { MascotMood } from '../mascot/Mascot';
 import { createParticleIcon } from '../ParticleIcon';
 import { particleAppearances } from '../particleAppearance';
@@ -22,7 +22,19 @@ type ConceptIllustration =
   | 'sodiumIon'
   | 'fluorideIon'
   | 'octet'
-  | 'isoelectronic';
+  | 'isoelectronic'
+  | 'valenceDots'
+  | 'ionicTransfer'
+  | 'ionicFormula'
+  | 'sharedPair'
+  | 'covalentValence'
+  | 'multipleBonds';
+
+interface IllustrationRow {
+  readonly text: string;
+  readonly color: string;
+  readonly fontSize: number;
+}
 
 type RecipeVariant = 'atom' | 'ion';
 
@@ -171,6 +183,54 @@ export const lessonCards: Readonly<Record<LessonCardId, LessonCard>> = {
     mascotKey: 'mascot.lesson.isoelectronic',
     mascotMood: 'happy',
   },
+  valenceElectrons: {
+    kind: 'concept',
+    illustration: 'valenceDots',
+    titleKey: 'lesson.valenceElectrons.title',
+    paragraphKeys: ['lesson.valenceElectrons.definition', 'lesson.valenceElectrons.dots'],
+    mascotKey: 'mascot.lesson.valenceElectrons',
+    mascotMood: 'happy',
+  },
+  ionicBond: {
+    kind: 'concept',
+    illustration: 'ionicTransfer',
+    titleKey: 'lesson.ionicBond.title',
+    paragraphKeys: ['lesson.ionicBond.definition', 'lesson.ionicBond.attraction'],
+    mascotKey: 'mascot.lesson.ionicBond',
+    mascotMood: 'curious',
+  },
+  ionicFormula: {
+    kind: 'concept',
+    illustration: 'ionicFormula',
+    titleKey: 'lesson.ionicFormula.title',
+    paragraphKeys: ['lesson.ionicFormula.rule', 'lesson.ionicFormula.example'],
+    mascotKey: 'mascot.lesson.ionicFormula',
+    mascotMood: 'happy',
+  },
+  covalentBond: {
+    kind: 'concept',
+    illustration: 'sharedPair',
+    titleKey: 'lesson.covalentBond.title',
+    paragraphKeys: ['lesson.covalentBond.definition', 'lesson.covalentBond.line'],
+    mascotKey: 'mascot.lesson.covalentBond',
+    mascotMood: 'curious',
+  },
+  covalentValence: {
+    kind: 'concept',
+    illustration: 'covalentValence',
+    titleKey: 'lesson.covalentValence.title',
+    paragraphKeys: ['lesson.covalentValence.rule', 'lesson.covalentValence.exam'],
+    mascotKey: 'mascot.lesson.covalentValence',
+    mascotMood: 'happy',
+  },
+  multipleBond: {
+    kind: 'concept',
+    illustration: 'multipleBonds',
+    titleKey: 'lesson.multipleBond.title',
+    paragraphKeys: ['lesson.multipleBond.definition', 'lesson.multipleBond.tip'],
+    mascotKey: 'mascot.lesson.multipleBond',
+    mascotMood: 'celebrating',
+  },
 };
 
 /** O wizard completo, do zero: átomo, partículas, Z, A, átomo neutro e a receita. */
@@ -185,13 +245,73 @@ export const fullLessonOrder: readonly LessonCardId[] = [
   'recipe',
 ];
 
-export const lessonCardWidth = 860;
-export const lessonCardHeight = 450;
-export const lessonCardCenterY = 345;
-const cardLeft = designCenter.x - lessonCardWidth / 2;
-const illustrationX = cardLeft + 175;
-const textLeft = cardLeft + 330;
-const textWidth = 500;
+/**
+ * Onde cada parte do cartão fica. Paisagem: ilustração à esquerda e texto à direita.
+ * Retrato: ilustração em cima e texto embaixo.
+ */
+export interface LessonCardGeometry {
+  readonly centerX: number;
+  readonly centerY: number;
+  readonly width: number;
+  readonly height: number;
+  readonly illustrationX: number;
+  readonly illustrationY: number;
+  readonly textLeft: number;
+  readonly textTop: number;
+  readonly textWidth: number;
+  readonly progressDotsY: number;
+  readonly buttonsY: number;
+  readonly mascotX: number;
+  readonly mascotY: number;
+  readonly mascotBubbleWidth: number;
+  readonly bodyFontSize: number;
+}
+
+export function getLessonCardGeometry(): LessonCardGeometry {
+  const centerX = getDesignCenter().x;
+  if (isPortraitLayout()) {
+    const width = 680;
+    const cardTop = 150;
+    const cardLeft = centerX - width / 2;
+    return {
+      centerX,
+      centerY: 600,
+      width,
+      height: 900,
+      illustrationX: centerX,
+      illustrationY: cardTop + 190,
+      textLeft: cardLeft + 30,
+      textTop: cardTop + 365,
+      textWidth: width - 60,
+      progressDotsY: 1090,
+      buttonsY: 1170,
+      mascotX: 70,
+      mascotY: 70,
+      mascotBubbleWidth: 560,
+      bodyFontSize: 27,
+    };
+  }
+  const width = 860;
+  const centerY = 345;
+  const cardLeft = centerX - width / 2;
+  return {
+    centerX,
+    centerY,
+    width,
+    height: 450,
+    illustrationX: cardLeft + 175,
+    illustrationY: centerY,
+    textLeft: cardLeft + 330,
+    textTop: centerY - 185,
+    textWidth: 500,
+    progressDotsY: 602,
+    buttonsY: 665,
+    mascotX: centerX - 370,
+    mascotY: 62,
+    mascotBubbleWidth: 700,
+    bodyFontSize: 21,
+  };
+}
 
 const recipeTextKeysByVariant: Readonly<
   Record<
@@ -220,6 +340,8 @@ const recipeTextKeysByVariant: Readonly<
 
 /** Desenha o conteúdo de um cartão de lição dentro da moldura padrão. */
 export class LessonCardRenderer {
+  private readonly geometry = getLessonCardGeometry();
+
   constructor(private readonly scene: Phaser.Scene) {}
 
   create(card: LessonCard): Phaser.GameObjects.Container {
@@ -236,8 +358,8 @@ export class LessonCardRenderer {
   private createParticleCard(card: ParticleCard): Phaser.GameObjects.Container {
     const appearance = particleAppearances[card.particleKey];
     const glow = this.scene.add.circle(
-      illustrationX,
-      lessonCardCenterY,
+      this.geometry.illustrationX,
+      this.geometry.illustrationY,
       95,
       toColorNumber(appearance.color),
       0.15,
@@ -245,15 +367,15 @@ export class LessonCardRenderer {
     this.pulse(glow);
     const particle = createParticleIcon(
       this.scene,
-      illustrationX,
-      lessonCardCenterY,
+      this.geometry.illustrationX,
+      this.geometry.illustrationY,
       72,
       card.particleKey,
     );
 
     const title = this.scene.add.text(
-      textLeft,
-      lessonCardCenterY - 185,
+      this.geometry.textLeft,
+      this.geometry.textTop,
       translate(appearance.nameKey),
       {
         fontFamily,
@@ -270,19 +392,24 @@ export class LessonCardRenderer {
     ] as const;
 
     const factTexts = factRows.flatMap((factRow, rowIndex) => {
-      const rowY = lessonCardCenterY - 95 + rowIndex * 92;
+      const rowY = this.geometry.textTop + 90 + rowIndex * 92;
       return [
-        this.scene.add.text(textLeft, rowY, translate(factRow.labelKey).toUpperCase(), {
+        this.scene.add.text(
+          this.geometry.textLeft,
+          rowY,
+          translate(factRow.labelKey).toUpperCase(),
+          {
+            fontFamily,
+            fontSize: '16px',
+            fontStyle: 'bold',
+            color: themeColors.textMuted,
+          },
+        ),
+        this.scene.add.text(this.geometry.textLeft, rowY + 22, translate(factRow.valueKey), {
           fontFamily,
-          fontSize: '16px',
-          fontStyle: 'bold',
-          color: themeColors.textMuted,
-        }),
-        this.scene.add.text(textLeft, rowY + 22, translate(factRow.valueKey), {
-          fontFamily,
-          fontSize: '21px',
+          fontSize: `${this.geometry.bodyFontSize}px`,
           color: themeColors.textPrimary,
-          wordWrap: { width: textWidth },
+          wordWrap: { width: this.geometry.textWidth },
         }),
       ];
     });
@@ -291,22 +418,32 @@ export class LessonCardRenderer {
   }
 
   private createConceptCard(card: ConceptCard): Phaser.GameObjects.Container {
-    const title = this.scene.add.text(textLeft, lessonCardCenterY - 185, translate(card.titleKey), {
-      fontFamily,
-      fontSize: '40px',
-      fontStyle: 'bold',
-      color: themeColors.primary,
-    });
+    const title = this.scene.add.text(
+      this.geometry.textLeft,
+      this.geometry.textTop,
+      translate(card.titleKey),
+      {
+        fontFamily,
+        fontSize: '40px',
+        fontStyle: 'bold',
+        color: themeColors.primary,
+      },
+    );
 
     let paragraphTop = title.y + title.height + 18;
     const paragraphs = card.paragraphKeys.map((paragraphKey) => {
-      const paragraph = this.scene.add.text(textLeft, paragraphTop, translate(paragraphKey), {
-        fontFamily,
-        fontSize: '21px',
-        color: themeColors.textPrimary,
-        lineSpacing: 4,
-        wordWrap: { width: textWidth },
-      });
+      const paragraph = this.scene.add.text(
+        this.geometry.textLeft,
+        paragraphTop,
+        translate(paragraphKey),
+        {
+          fontFamily,
+          fontSize: `${this.geometry.bodyFontSize}px`,
+          color: themeColors.textPrimary,
+          lineSpacing: 4,
+          wordWrap: { width: this.geometry.textWidth },
+        },
+      );
       paragraphTop += paragraph.height + 16;
       return paragraph;
     });
@@ -335,7 +472,145 @@ export class LessonCardRenderer {
         return this.createOctetIllustration();
       case 'isoelectronic':
         return this.createIsoelectronicIllustration();
+      case 'valenceDots':
+        return this.createValenceDotsIllustration();
+      case 'ionicTransfer':
+        return this.createTextRows([
+          { text: 'Na  →  Cl', color: themeColors.textPrimary, fontSize: 40 },
+          {
+            text: translate('lesson.ionicBond.oneElectron'),
+            color: themeColors.electron,
+            fontSize: 22,
+          },
+          { text: 'Na⁺   Cl⁻', color: themeColors.accent, fontSize: 44 },
+          {
+            text: translate('lesson.ionicBond.opposites'),
+            color: themeColors.success,
+            fontSize: 22,
+          },
+        ]);
+      case 'ionicFormula':
+        return this.createTextRows([
+          { text: 'Mg²⁺', color: themeColors.highlight, fontSize: 40 },
+          { text: 'Cl⁻   Cl⁻', color: themeColors.accent, fontSize: 36 },
+          { text: '(+2) + 2 × (−1) = 0', color: themeColors.textPrimary, fontSize: 24 },
+          { text: 'MgCl₂', color: themeColors.success, fontSize: 44 },
+        ]);
+      case 'sharedPair':
+        return this.createTextRows([
+          { text: 'H·  +  ·H', color: themeColors.textPrimary, fontSize: 40 },
+          { text: '↓', color: themeColors.textMuted, fontSize: 32 },
+          { text: 'H:H   =   H–H', color: themeColors.primary, fontSize: 40 },
+          {
+            text: translate('lesson.covalentBond.sharedPair'),
+            color: themeColors.success,
+            fontSize: 22,
+          },
+        ]);
+      case 'covalentValence':
+        return this.createTextRows([
+          {
+            text: translate('lesson.covalentValence.hydrogen'),
+            color: themeColors.textPrimary,
+            fontSize: 28,
+          },
+          {
+            text: translate('lesson.covalentValence.oxygen'),
+            color: themeColors.danger,
+            fontSize: 28,
+          },
+          {
+            text: translate('lesson.covalentValence.nitrogen'),
+            color: themeColors.primary,
+            fontSize: 28,
+          },
+          {
+            text: translate('lesson.covalentValence.carbon'),
+            color: themeColors.highlight,
+            fontSize: 28,
+          },
+        ]);
+      case 'multipleBonds':
+        return this.createTextRows([
+          { text: 'O=O', color: themeColors.danger, fontSize: 56 },
+          {
+            text: translate('lesson.multipleBond.double'),
+            color: themeColors.textMuted,
+            fontSize: 20,
+          },
+          { text: 'N≡N', color: themeColors.primary, fontSize: 56 },
+          {
+            text: translate('lesson.multipleBond.triple'),
+            color: themeColors.textMuted,
+            fontSize: 20,
+          },
+        ]);
     }
+  }
+
+  /** Linhas de texto centradas na área da ilustração, de cima para baixo. */
+  private createTextRows(rows: readonly IllustrationRow[]): Phaser.GameObjects.GameObject[] {
+    const rowSpacing = 64;
+    const firstRowY = this.geometry.illustrationY - ((rows.length - 1) * rowSpacing) / 2;
+    return rows.map((row, rowIndex) =>
+      this.scene.add
+        .text(this.geometry.illustrationX, firstRowY + rowIndex * rowSpacing, row.text, {
+          fontFamily,
+          fontSize: `${row.fontSize}px`,
+          fontStyle: 'bold',
+          color: row.color,
+          align: 'center',
+        })
+        .setOrigin(0.5),
+    );
+  }
+
+  /** Notação de Lewis: Na com 1 elétron de valência e Cl com 7. */
+  private createValenceDotsIllustration(): Phaser.GameObjects.GameObject[] {
+    const sodiumY = this.geometry.illustrationY - 70;
+    const chlorineY = this.geometry.illustrationY + 70;
+    return [
+      ...this.createLewisSymbol(this.geometry.illustrationX, sodiumY, 'Na', [0, 1, 0, 0]),
+      ...this.createLewisSymbol(this.geometry.illustrationX, chlorineY, 'Cl', [2, 2, 2, 1]),
+    ];
+  }
+
+  /** Símbolo com pontinhos nos quatro lados: cima, direita, baixo, esquerda. */
+  private createLewisSymbol(
+    centerX: number,
+    centerY: number,
+    symbol: string,
+    dotsPerSide: readonly [number, number, number, number],
+  ): Phaser.GameObjects.GameObject[] {
+    const sideDistance = 46;
+    const pairSpacing = 14;
+    const sideDirections = [
+      { x: 0, y: -1 },
+      { x: 1, y: 0 },
+      { x: 0, y: 1 },
+      { x: -1, y: 0 },
+    ] as const;
+    const symbolText = this.scene.add
+      .text(centerX, centerY, symbol, {
+        fontFamily,
+        fontSize: '52px',
+        fontStyle: 'bold',
+        color: themeColors.textPrimary,
+      })
+      .setOrigin(0.5);
+    const dots = sideDirections.flatMap((direction, sideIndex) => {
+      const dotCount = dotsPerSide[sideIndex] ?? 0;
+      return Array.from({ length: dotCount }, (_, dotIndex) => {
+        const spread = dotCount === 2 ? (dotIndex - 0.5) * pairSpacing : 0;
+        return this.scene.add.circle(
+          centerX + direction.x * sideDistance + direction.y * spread,
+          centerY + direction.y * sideDistance + direction.x * spread,
+          6,
+          toColorNumber(themeColors.electron),
+        );
+      });
+    });
+    return [symbolText, ...dots];
   }
 
   /** Íon e a conta da carga: prótons (+) menos elétrons (−). */
@@ -346,12 +621,17 @@ export class LessonCardRenderer {
     const element = getElementBySymbol(symbol);
     const electronCount = element.atomicNumber - charge;
     const ionSymbol = this.scene.add
-      .text(illustrationX, lessonCardCenterY - 100, formatIonSymbol(symbol, charge), {
-        fontFamily,
-        fontSize: '84px',
-        fontStyle: 'bold',
-        color: themeColors.primary,
-      })
+      .text(
+        this.geometry.illustrationX,
+        this.geometry.illustrationY - 100,
+        formatIonSymbol(symbol, charge),
+        {
+          fontFamily,
+          fontSize: '84px',
+          fontStyle: 'bold',
+          color: themeColors.primary,
+        },
+      )
       .setOrigin(0.5);
     const sumRows = [
       {
@@ -369,18 +649,23 @@ export class LessonCardRenderer {
     ];
     const sumTexts = sumRows.map((sumRow, rowIndex) =>
       this.scene.add
-        .text(illustrationX, lessonCardCenterY + 10 + rowIndex * 44, sumRow.text, {
-          fontFamily,
-          fontSize: '25px',
-          fontStyle: 'bold',
-          color: sumRow.color,
-        })
+        .text(
+          this.geometry.illustrationX,
+          this.geometry.illustrationY + 10 + rowIndex * 44,
+          sumRow.text,
+          {
+            fontFamily,
+            fontSize: '25px',
+            fontStyle: 'bold',
+            color: sumRow.color,
+          },
+        )
         .setOrigin(0.5),
     );
     const divider = this.scene.add
       .rectangle(
-        illustrationX,
-        lessonCardCenterY + 76,
+        this.geometry.illustrationX,
+        this.geometry.illustrationY + 76,
         220,
         3,
         toColorNumber(themeColors.textMuted),
@@ -399,13 +684,18 @@ export class LessonCardRenderer {
     ];
     return shellRows.map((shellRow, rowIndex) =>
       this.scene.add
-        .text(illustrationX, lessonCardCenterY - 105 + rowIndex * 62, shellRow.text, {
-          fontFamily,
-          fontSize: rowIndex === 1 ? '34px' : '26px',
-          fontStyle: 'bold',
-          color: shellRow.color,
-          align: 'center',
-        })
+        .text(
+          this.geometry.illustrationX,
+          this.geometry.illustrationY - 105 + rowIndex * 62,
+          shellRow.text,
+          {
+            fontFamily,
+            fontSize: rowIndex === 1 ? '34px' : '26px',
+            fontStyle: 'bold',
+            color: shellRow.color,
+            align: 'center',
+          },
+        )
         .setOrigin(0.5),
     );
   }
@@ -427,8 +717,8 @@ export class LessonCardRenderer {
       const row = Math.floor(speciesIndex / 3);
       return this.scene.add
         .text(
-          illustrationX + (column - 1) * columnSpacing,
-          lessonCardCenterY - 120 + row * 70,
+          this.geometry.illustrationX + (column - 1) * columnSpacing,
+          this.geometry.illustrationY - 120 + row * 70,
           formatIonSymbol(symbol, charge),
           {
             fontFamily,
@@ -440,12 +730,17 @@ export class LessonCardRenderer {
         .setOrigin(0.5);
     });
     const electronCountLabel = this.scene.add
-      .text(illustrationX, lessonCardCenterY + 120, translate('lesson.isoelectronic.count'), {
-        fontFamily,
-        fontSize: '24px',
-        fontStyle: 'bold',
-        color: themeColors.electron,
-      })
+      .text(
+        this.geometry.illustrationX,
+        this.geometry.illustrationY + 120,
+        translate('lesson.isoelectronic.count'),
+        {
+          fontFamily,
+          fontSize: '24px',
+          fontStyle: 'bold',
+          color: themeColors.electron,
+        },
+      )
       .setOrigin(0.5);
     return [...speciesTexts, electronCountLabel];
   }
@@ -463,8 +758,8 @@ export class LessonCardRenderer {
     const nucleus = nucleusOffsets.map(([offsetX, offsetY, particleKey]) =>
       createParticleIcon(
         this.scene,
-        illustrationX + offsetX,
-        lessonCardCenterY + offsetY,
+        this.geometry.illustrationX + offsetX,
+        this.geometry.illustrationY + offsetY,
         13,
         particleKey,
       ),
@@ -472,7 +767,7 @@ export class LessonCardRenderer {
 
     const shellRadius = 120;
     const shell = this.scene.add
-      .circle(illustrationX, lessonCardCenterY, shellRadius)
+      .circle(this.geometry.illustrationX, this.geometry.illustrationY, shellRadius)
       .setStrokeStyle(2, toColorNumber(themeColors.electron), 0.45);
     const electronAngles = [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3];
     const electrons = electronAngles.map((angle) =>
@@ -484,17 +779,21 @@ export class LessonCardRenderer {
         'electronCount',
       ),
     );
-    const electronRing = this.scene.add.container(illustrationX, lessonCardCenterY, electrons);
+    const electronRing = this.scene.add.container(
+      this.geometry.illustrationX,
+      this.geometry.illustrationY,
+      electrons,
+    );
     this.scene.tweens.add({ targets: electronRing, angle: 360, duration: 6000, repeat: -1 });
 
     const nucleusLabel = this.createCaption(
-      illustrationX,
-      lessonCardCenterY + 42,
+      this.geometry.illustrationX,
+      this.geometry.illustrationY + 42,
       translate('intro.atom.nucleusLabel'),
     );
     const shellLabel = this.createCaption(
-      illustrationX,
-      lessonCardCenterY + shellRadius + 26,
+      this.geometry.illustrationX,
+      this.geometry.illustrationY + shellRadius + 26,
       translate('intro.atom.shellLabel'),
     );
     return [shell, ...nucleus, electronRing, nucleusLabel, shellLabel];
@@ -503,17 +802,22 @@ export class LessonCardRenderer {
   /** Quadradinho do carbono, como na tabela periódica, com o Z em destaque. */
   private createAtomicNumberIllustration(): Phaser.GameObjects.GameObject[] {
     const carbon = getElementBySymbol('C');
-    const tile = createElementTile(this.scene, illustrationX, lessonCardCenterY - 20, {
-      size: 190,
-      symbol: carbon.symbol,
-      atomicNumber: carbon.atomicNumber,
-      name: localize(carbon.name),
-      accentColor: themeColors.primary,
-    });
+    const tile = createElementTile(
+      this.scene,
+      this.geometry.illustrationX,
+      this.geometry.illustrationY - 20,
+      {
+        size: 190,
+        symbol: carbon.symbol,
+        atomicNumber: carbon.atomicNumber,
+        name: localize(carbon.name),
+        accentColor: themeColors.primary,
+      },
+    );
     const atomicNumberLabel = this.scene.add
       .text(
-        illustrationX,
-        lessonCardCenterY + 115,
+        this.geometry.illustrationX,
+        this.geometry.illustrationY + 115,
         translate('intro.atomicNumber.example', { atomicNumber: carbon.atomicNumber }),
         { fontFamily, fontSize: '26px', fontStyle: 'bold', color: themeColors.success },
       )
@@ -526,12 +830,17 @@ export class LessonCardRenderer {
     const carbon = getElementBySymbol('C');
     const massNumber = 14;
     const neutronCount = massNumber - carbon.atomicNumber;
-    const notation = createIsotopeNotation(this.scene, illustrationX, lessonCardCenterY - 95, {
-      symbol: carbon.symbol,
-      massNumber,
-      atomicNumber: carbon.atomicNumber,
-      fontSize: 90,
-    });
+    const notation = createIsotopeNotation(
+      this.scene,
+      this.geometry.illustrationX,
+      this.geometry.illustrationY - 95,
+      {
+        symbol: carbon.symbol,
+        massNumber,
+        atomicNumber: carbon.atomicNumber,
+        fontSize: 90,
+      },
+    );
 
     const sumRows = [
       {
@@ -549,18 +858,23 @@ export class LessonCardRenderer {
     ];
     const sumTexts = sumRows.map((sumRow, rowIndex) =>
       this.scene.add
-        .text(illustrationX, lessonCardCenterY + 15 + rowIndex * 42, sumRow.text, {
-          fontFamily,
-          fontSize: '26px',
-          fontStyle: 'bold',
-          color: sumRow.color,
-        })
+        .text(
+          this.geometry.illustrationX,
+          this.geometry.illustrationY + 15 + rowIndex * 42,
+          sumRow.text,
+          {
+            fontFamily,
+            fontSize: '26px',
+            fontStyle: 'bold',
+            color: sumRow.color,
+          },
+        )
         .setOrigin(0.5),
     );
     const divider = this.scene.add
       .rectangle(
-        illustrationX,
-        lessonCardCenterY + 78,
+        this.geometry.illustrationX,
+        this.geometry.illustrationY + 78,
         190,
         3,
         toColorNumber(themeColors.textMuted),
@@ -573,31 +887,54 @@ export class LessonCardRenderer {
   private createNeutralAtomIllustration(): Phaser.GameObjects.GameObject[] {
     const columnOffsets = [-70, 0, 70];
     const pairs = columnOffsets.flatMap((offsetX) => {
-      const columnX = illustrationX + offsetX;
+      const columnX = this.geometry.illustrationX + offsetX;
       return [
-        createParticleIcon(this.scene, columnX, lessonCardCenterY - 80, 26, 'protonCount'),
+        createParticleIcon(
+          this.scene,
+          columnX,
+          this.geometry.illustrationY - 80,
+          26,
+          'protonCount',
+        ),
         this.scene.add
-          .rectangle(columnX, lessonCardCenterY - 30, 3, 40, toColorNumber(themeColors.textMuted))
+          .rectangle(
+            columnX,
+            this.geometry.illustrationY - 30,
+            3,
+            40,
+            toColorNumber(themeColors.textMuted),
+          )
           .setOrigin(0.5),
-        createParticleIcon(this.scene, columnX, lessonCardCenterY + 20, 26, 'electronCount'),
+        createParticleIcon(
+          this.scene,
+          columnX,
+          this.geometry.illustrationY + 20,
+          26,
+          'electronCount',
+        ),
       ];
     });
     const totalCharge = this.scene.add
-      .text(illustrationX, lessonCardCenterY + 105, translate('intro.neutralAtom.total'), {
-        fontFamily,
-        fontSize: '30px',
-        fontStyle: 'bold',
-        color: themeColors.highlight,
-      })
+      .text(
+        this.geometry.illustrationX,
+        this.geometry.illustrationY + 105,
+        translate('intro.neutralAtom.total'),
+        {
+          fontFamily,
+          fontSize: '30px',
+          fontStyle: 'bold',
+          color: themeColors.highlight,
+        },
+      )
       .setOrigin(0.5);
     return [...pairs, totalCharge];
   }
 
   private createRecipeCard(variant: RecipeVariant): Phaser.GameObjects.Container {
     const recipeTexts = recipeTextKeysByVariant[variant];
-    const centerX = designCenter.x;
+    const centerX = this.geometry.centerX;
     const title = this.scene.add
-      .text(centerX, lessonCardCenterY - 175, translate(recipeTexts.title), {
+      .text(centerX, this.geometry.centerY - 175, translate(recipeTexts.title), {
         fontFamily,
         fontSize: '40px',
         fontStyle: 'bold',
@@ -611,7 +948,7 @@ export class LessonCardRenderer {
       { particleKey: 'electronCount', textKey: recipeTexts.electrons },
     ] as const;
     const stepRows = recipeSteps.flatMap((recipeStep, stepIndex) => {
-      const rowY = lessonCardCenterY - 100 + stepIndex * 58;
+      const rowY = this.geometry.centerY - 100 + stepIndex * 58;
       return [
         createParticleIcon(this.scene, centerX - 190, rowY, 20, recipeStep.particleKey),
         this.scene.add
@@ -626,17 +963,17 @@ export class LessonCardRenderer {
     });
 
     const example = this.scene.add
-      .text(centerX, lessonCardCenterY + 95, translate(recipeTexts.example), {
+      .text(centerX, this.geometry.centerY + 95, translate(recipeTexts.example), {
         fontFamily,
-        fontSize: '21px',
+        fontSize: `${this.geometry.bodyFontSize}px`,
         color: themeColors.textPrimary,
         align: 'center',
         lineSpacing: 4,
-        wordWrap: { width: 720 },
+        wordWrap: { width: this.geometry.width - 100 },
       })
       .setOrigin(0.5);
     const confirmHint = this.scene.add
-      .text(centerX, lessonCardCenterY + 172, translate(recipeTexts.confirm), {
+      .text(centerX, this.geometry.centerY + 172, translate(recipeTexts.confirm), {
         fontFamily,
         fontSize: '22px',
         fontStyle: 'bold',

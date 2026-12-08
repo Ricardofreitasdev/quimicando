@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { designCenter, designWidth } from '../ui/layout';
+import { byOrientation, getDesignCenter, getDesignSize, isPortraitLayout } from '../ui/layout';
 import { elementDefinitions } from '../content/contentRepository';
 import { SceneKeys } from '../config/sceneKeys';
 import { fontFamily, themeColors } from '../config/theme';
@@ -11,7 +11,9 @@ import { createButton } from '../ui/Button';
 import { drawSceneBackground } from '../ui/SceneBackground';
 
 const periodicTableGroupCount = 18;
-const tileSize = 58;
+/** Em retrato, só os grupos 1, 2 e 13–18 (os únicos com elementos até Z = 20). */
+const mainGroupColumnCount = 8;
+const firstGroupAfterTransitionMetals = 13;
 const tileGap = 6;
 const gridTopY = 190;
 
@@ -24,7 +26,7 @@ export class AlbumScene extends Phaser.Scene {
 
   create(): void {
     drawSceneBackground(this);
-    const centerX = designCenter.x;
+    const centerX = getDesignCenter().x;
     const discoveredSymbols = new Set(saveService.loadProgress().discoveredElementSymbols);
 
     this.add
@@ -53,16 +55,16 @@ export class AlbumScene extends Phaser.Scene {
     }
 
     this.detailText = this.add
-      .text(centerX, 560, translate('album.selectHint'), {
+      .text(centerX, byOrientation(560, 760), translate('album.selectHint'), {
         fontFamily,
         fontSize: '24px',
         color: themeColors.textMuted,
         align: 'center',
-        wordWrap: { width: 1000 },
+        wordWrap: { width: byOrientation(1000, 640) },
       })
       .setOrigin(0.5);
 
-    createButton(this, centerX, 665, {
+    createButton(this, centerX, byOrientation(665, 1150), {
       label: translate('album.back'),
       variant: 'secondary',
       fontSize: 28,
@@ -71,9 +73,11 @@ export class AlbumScene extends Phaser.Scene {
   }
 
   private createAlbumTile(element: ElementDefinition, isDiscovered: boolean): void {
-    const gridWidth = periodicTableGroupCount * (tileSize + tileGap) - tileGap;
-    const gridLeftX = (designWidth - gridWidth) / 2 + tileSize / 2;
-    const tileX = gridLeftX + (element.group - 1) * (tileSize + tileGap);
+    const columnCount = isPortraitLayout() ? mainGroupColumnCount : periodicTableGroupCount;
+    const tileSize = byOrientation(58, 80);
+    const gridWidth = columnCount * (tileSize + tileGap) - tileGap;
+    const gridLeftX = (getDesignSize().width - gridWidth) / 2 + tileSize / 2;
+    const tileX = gridLeftX + this.findColumn(element.group) * (tileSize + tileGap);
     const tileY = gridTopY + (element.period - 1) * (tileSize + tileGap);
 
     const tile = createElementTile(this, tileX, tileY, {
@@ -86,6 +90,13 @@ export class AlbumScene extends Phaser.Scene {
 
     tile.setInteractive({ useHandCursor: true });
     tile.on('pointerup', () => this.showElementDetail(element, isDiscovered));
+  }
+
+  private findColumn(group: number): number {
+    if (!isPortraitLayout() || group < firstGroupAfterTransitionMetals) {
+      return group - 1;
+    }
+    return group - firstGroupAfterTransitionMetals + 2;
   }
 
   private showElementDetail(element: ElementDefinition, isDiscovered: boolean): void {

@@ -1,0 +1,559 @@
+[
+  {
+    "kind": "bond",
+    "id": "bond-01",
+    "bondType": "ionic",
+    "formula": "NaCl",
+    "name": {
+      "pt-BR": "cloreto de sódio",
+      "en": "sodium chloride"
+    },
+    "curiosity": {
+      "pt-BR": "O sal de cozinha é um retículo de íons Na⁺ e Cl⁻. Dissolvido em água, conduz eletricidade.",
+      "en": "Table salt is a lattice of Na⁺ and Cl⁻ ions. Dissolved in water, it conducts electricity."
+    },
+    "atoms": [
+      {
+        "symbol": "Na",
+        "offsetX": -150,
+        "offsetY": 0
+      },
+      {
+        "symbol": "Cl",
+        "offsetX": 150,
+        "offsetY": 0
+      }
+    ],
+    "intro": {
+      "pt-BR": "O sódio tem 1 elétron sobrando; o cloro precisa de 1. Passe o elétron!",
+      "en": "Sodium has 1 spare electron; chlorine needs 1. Pass the electron!"
+    },
+    "isTutorial": true,
+    "lessonIds": ["valenceElectrons", "ionicBond"]
+  },
+  {
+    "kind": "bond",
+    "id": "bond-02",
+    "bondType": "ionic",
+    "formula": "KF",
+    "name": {
+      "pt-BR": "fluoreto de potássio",
+      "en": "potassium fluoride"
+    },
+    "curiosity": {
+      "pt-BR": "Fluoretos como KF e NaF fornecem o íon F⁻, o mesmo que fortalece o esmalte dos dentes.",
+      "en": "Fluorides like KF and NaF provide the F⁻ ion, the same one that strengthens tooth enamel."
+    },
+    "atoms": [
+      {
+        "symbol": "K",
+        "offsetX": -150,
+        "offsetY": 0
+      },
+      {
+        "symbol": "F",
+        "offsetX": 150,
+        "offsetY": 0
+      }
+    ],
+    "intro": {
+      "pt-BR": "Potássio é metal, flúor é ametal. Quem doa?",
+      "en": "Potassium is a metal, fluorine a nonmetal. Who gives?"
+    }
+  },
+  {
+    "kind": "bond",
+    "id": "bond-03",
+    "bondType": "ionic",
+    "formula": "MgO",
+    "name": {
+      "pt-BR": "óxido de magnésio",
+      "en": "magnesium oxide"
+    },
+    "curiosity": {
+      "pt-BR": "O óxido de magnésio só derrete perto de 2.800 °C e reveste fornos industriais.",
+      "en": "Magnesium oxide only melts near 2,800 °C and lines industrial furnaces."
+    },
+    "atoms": [
+      {
+        "symbol": "Mg",
+        "offsetX": -150,
+        "offsetY": 0
+      },
+      {
+        "symbol": "O",
+        "offsetX": 150,
+        "offsetY": 0
+      }
+    ],
+    "intro": {
+      "pt-BR": "Agora são 2 elétrons para passar.",
+      "en": "Now there are 2 electrons to pass."
+    }
+  },
+  {
+    "kind": "bond",
+    "id": "bond-04",
+    "bondType": "ionic",
+    "formula": "MgCl₂",
+    "name": {
+      "pt-BR": "cloreto de magnésio",
+      "en": "magnesium chloride"
+    },
+    "curiosity": {
+      "pt-BR": "O cloreto de magnésio é tirado da água do mar e vira matéria-prima do magnésio metálico.",
+      "en": "Magnesium chloride is taken from seawater and used to make magnesium metal."
+    },
+    "atoms": [
+      {
+        "symbol": "Cl",
+        "offsetX": -230,
+        "offsetY": 0
+      },
+      {
+        "symbol": "Mg",
+        "offsetX": 0,
+        "offsetY": 0
+      },
+      {
+        "symbol": "Cl",
+        "offsetX": 230,
+        "offsetY": 0
+      }
+    ],
+    "intro": {
+      "pt-BR": "O magnésio tem 2 elétrons, e cada cloro aceita só 1.",
+      "en": "Magnesium has 2 electrons, and each chlorine takes only 1."
+    },
+    "lessonIds": ["ionicFormula"]
+  },
+  {
+    "kind": "bond",
+    "id": "bond-05",
+    "bondType": "ionic",
+    "formula": "Na₂O",
+    "name": {
+      "pt-BR": "óxido de sódio",
+      "en": "sodium oxide"
+    },
+    "curiosity": {
+      "pt-BR": "O óxido de sódio entra na receita do vidro comum, junto com a areia (sílica).",
+      "en": "Sodium oxide is part of the recipe for ordinary glass, along with sand (silica)."
+    },
+    "atoms": [
+      {
+        "symbol": "Na",
+        "offsetX": -230,
+        "offsetY": 0
+      },
+      {
+        "symbol": "O",
+        "offsetX": 0,
+        "offsetY": 0
+      },
+      {
+        "symbol": "Na",
+        "offsetX": 230,
+        "offsetY": 0
+      }
+    ],
+    "intro": {
+      "pt-BR": "Agora é ao contrário: o oxigênio precisa de 2, e cada sódio só tem 1.",
+      "en": "Now it's the other way round: oxygen needs 2, and each sodium has only 1."
+    }
+  },
+  {
+    "kind": "bond",
+    "id": "bond-06",
+    "bondType": "ionic",
+    "formula": "CaF₂",
+    "name": {
+      "pt-BR": "fluoreto de cálcio",
+      "en": "calcium fluoride"
+    },
+    "curiosity": {
+      "pt-BR": "A fluorita (CaF₂) brilha sob luz ultravioleta: a palavra fluorescência vem dela.",
+      "en": "Fluorite (CaF₂) glows under ultraviolet light: the word fluorescence comes from it."
+    },
+    "atoms": [
+      {
+        "symbol": "F",
+        "offsetX": -230,
+        "offsetY": 0
+      },
+      {
+        "symbol": "Ca",
+        "offsetX": 0,
+        "offsetY": 0
+      },
+      {
+        "symbol": "F",
+        "offsetX": 230,
+        "offsetY": 0
+      }
+    ],
+    "intro": {
+      "pt-BR": "Cálcio, do grupo 2, e dois flúor.",
+      "en": "Calcium, from group 2, and two fluorines."
+    }
+  },
+  {
+    "kind": "bond",
+    "id": "bond-07",
+    "bondType": "ionic",
+    "formula": "Al₂O₃",
+    "name": {
+      "pt-BR": "óxido de alumínio",
+      "en": "aluminium oxide"
+    },
+    "curiosity": {
+      "pt-BR": "Rubi e safira são Al₂O₃ com traços de outros metais: o cromo deixa o rubi vermelho.",
+      "en": "Ruby and sapphire are Al₂O₃ with traces of other metals: chromium makes ruby red."
+    },
+    "atoms": [
+      {
+        "symbol": "O",
+        "offsetX": -250,
+        "offsetY": 110
+      },
+      {
+        "symbol": "Al",
+        "offsetX": -125,
+        "offsetY": -90
+      },
+      {
+        "symbol": "O",
+        "offsetX": 0,
+        "offsetY": 110
+      },
+      {
+        "symbol": "Al",
+        "offsetX": 125,
+        "offsetY": -90
+      },
+      {
+        "symbol": "O",
+        "offsetX": 250,
+        "offsetY": 110
+      }
+    ],
+    "intro": {
+      "pt-BR": "Desafio: 2 alumínios e 3 oxigênios. Ninguém pode sobrar!",
+      "en": "Challenge: 2 aluminiums and 3 oxygens. Nobody can be left over!"
+    }
+  },
+  {
+    "kind": "bond",
+    "id": "bond-08",
+    "bondType": "covalent",
+    "formula": "H₂",
+    "name": {
+      "pt-BR": "gás hidrogênio",
+      "en": "hydrogen gas"
+    },
+    "curiosity": {
+      "pt-BR": "O hidrogênio é o elemento mais abundante do universo. Nas estrelas, ele se funde e vira hélio.",
+      "en": "Hydrogen is the most abundant element in the universe. In stars, it fuses into helium."
+    },
+    "atoms": [
+      {
+        "symbol": "H",
+        "offsetX": -110,
+        "offsetY": 0
+      },
+      {
+        "symbol": "H",
+        "offsetX": 110,
+        "offsetY": 0
+      }
+    ],
+    "intro": {
+      "pt-BR": "Entre ametais ninguém quer doar: eles dividem um par de elétrons.",
+      "en": "Between nonmetals nobody wants to give: they share a pair of electrons."
+    },
+    "isTutorial": true,
+    "lessonIds": ["covalentBond"]
+  },
+  {
+    "kind": "bond",
+    "id": "bond-09",
+    "bondType": "covalent",
+    "formula": "HCl",
+    "name": {
+      "pt-BR": "cloreto de hidrogênio",
+      "en": "hydrogen chloride"
+    },
+    "curiosity": {
+      "pt-BR": "Dissolvido em água, o HCl vira ácido clorídrico, o mesmo ácido do seu estômago.",
+      "en": "Dissolved in water, HCl becomes hydrochloric acid, the same acid in your stomach."
+    },
+    "atoms": [
+      {
+        "symbol": "H",
+        "offsetX": -130,
+        "offsetY": 0
+      },
+      {
+        "symbol": "Cl",
+        "offsetX": 130,
+        "offsetY": 0
+      }
+    ],
+    "intro": {
+      "pt-BR": "Cada um tem 1 elétron livre para dividir.",
+      "en": "Each has 1 free electron to share."
+    }
+  },
+  {
+    "kind": "bond",
+    "id": "bond-10",
+    "bondType": "covalent",
+    "formula": "H₂O",
+    "name": {
+      "pt-BR": "água",
+      "en": "water"
+    },
+    "curiosity": {
+      "pt-BR": "Os dois pares livres do oxigênio deixam a água em forma de V, com ângulo de 104,5°.",
+      "en": "Oxygen's two lone pairs give water a bent shape, with a 104.5° angle."
+    },
+    "atoms": [
+      {
+        "symbol": "H",
+        "offsetX": -180,
+        "offsetY": 60
+      },
+      {
+        "symbol": "O",
+        "offsetX": 0,
+        "offsetY": -40
+      },
+      {
+        "symbol": "H",
+        "offsetX": 180,
+        "offsetY": 60
+      }
+    ],
+    "intro": {
+      "pt-BR": "O oxigênio faz 2 ligações; cada hidrogênio, só 1.",
+      "en": "Oxygen makes 2 bonds; each hydrogen, only 1."
+    },
+    "lessonIds": ["covalentValence"]
+  },
+  {
+    "kind": "bond",
+    "id": "bond-11",
+    "bondType": "covalent",
+    "formula": "NH₃",
+    "name": {
+      "pt-BR": "amônia",
+      "en": "ammonia"
+    },
+    "curiosity": {
+      "pt-BR": "A amônia é a base dos fertilizantes: o processo Haber-Bosch produz milhões de toneladas por ano.",
+      "en": "Ammonia is the basis of fertilizers: the Haber-Bosch process makes millions of tonnes a year."
+    },
+    "atoms": [
+      {
+        "symbol": "H",
+        "offsetX": -180,
+        "offsetY": 0
+      },
+      {
+        "symbol": "N",
+        "offsetX": 0,
+        "offsetY": 0
+      },
+      {
+        "symbol": "H",
+        "offsetX": 180,
+        "offsetY": 0
+      },
+      {
+        "symbol": "H",
+        "offsetX": 0,
+        "offsetY": 170
+      }
+    ],
+    "intro": {
+      "pt-BR": "O nitrogênio faz 3 ligações.",
+      "en": "Nitrogen makes 3 bonds."
+    }
+  },
+  {
+    "kind": "bond",
+    "id": "bond-12",
+    "bondType": "covalent",
+    "formula": "CH₄",
+    "name": {
+      "pt-BR": "metano",
+      "en": "methane"
+    },
+    "curiosity": {
+      "pt-BR": "O metano é o principal gás do gás natural e também sai da digestão dos bois.",
+      "en": "Methane is the main gas in natural gas and also comes from cattle digestion."
+    },
+    "atoms": [
+      {
+        "symbol": "H",
+        "offsetX": 0,
+        "offsetY": -160
+      },
+      {
+        "symbol": "H",
+        "offsetX": -180,
+        "offsetY": 0
+      },
+      {
+        "symbol": "C",
+        "offsetX": 0,
+        "offsetY": 0
+      },
+      {
+        "symbol": "H",
+        "offsetX": 180,
+        "offsetY": 0
+      },
+      {
+        "symbol": "H",
+        "offsetX": 0,
+        "offsetY": 160
+      }
+    ],
+    "intro": {
+      "pt-BR": "O carbono faz 4 ligações. Ele é a estrela do próximo mundo!",
+      "en": "Carbon makes 4 bonds. It's the star of the next world!"
+    }
+  },
+  {
+    "kind": "bond",
+    "id": "bond-13",
+    "bondType": "covalent",
+    "formula": "O₂",
+    "name": {
+      "pt-BR": "gás oxigênio",
+      "en": "oxygen gas"
+    },
+    "curiosity": {
+      "pt-BR": "O oxigênio que você respira tem uma ligação dupla entre os dois átomos.",
+      "en": "The oxygen you breathe has a double bond between its two atoms."
+    },
+    "atoms": [
+      {
+        "symbol": "O",
+        "offsetX": -120,
+        "offsetY": 0
+      },
+      {
+        "symbol": "O",
+        "offsetX": 120,
+        "offsetY": 0
+      }
+    ],
+    "intro": {
+      "pt-BR": "Uma ligação só não basta: cada oxigênio precisa de 2.",
+      "en": "One bond is not enough: each oxygen needs 2."
+    },
+    "lessonIds": ["multipleBond"]
+  },
+  {
+    "kind": "bond",
+    "id": "bond-14",
+    "bondType": "covalent",
+    "formula": "N₂",
+    "name": {
+      "pt-BR": "gás nitrogênio",
+      "en": "nitrogen gas"
+    },
+    "curiosity": {
+      "pt-BR": "A ligação tripla do N₂ é tão forte que o ar tem 78% de nitrogênio e ele quase não reage.",
+      "en": "N₂'s triple bond is so strong that air is 78% nitrogen and it barely reacts."
+    },
+    "atoms": [
+      {
+        "symbol": "N",
+        "offsetX": -120,
+        "offsetY": 0
+      },
+      {
+        "symbol": "N",
+        "offsetX": 120,
+        "offsetY": 0
+      }
+    ],
+    "intro": {
+      "pt-BR": "Cada nitrogênio precisa de 3. Quantos traços?",
+      "en": "Each nitrogen needs 3. How many lines?"
+    }
+  },
+  {
+    "kind": "bond",
+    "id": "bond-15",
+    "bondType": "covalent",
+    "formula": "CO₂",
+    "name": {
+      "pt-BR": "gás carbônico",
+      "en": "carbon dioxide"
+    },
+    "curiosity": {
+      "pt-BR": "No CO₂ o carbono faz duas ligações duplas, uma com cada oxigênio: O=C=O.",
+      "en": "In CO₂ carbon makes two double bonds, one with each oxygen: O=C=O."
+    },
+    "atoms": [
+      {
+        "symbol": "O",
+        "offsetX": -220,
+        "offsetY": 0
+      },
+      {
+        "symbol": "C",
+        "offsetX": 0,
+        "offsetY": 0
+      },
+      {
+        "symbol": "O",
+        "offsetX": 220,
+        "offsetY": 0
+      }
+    ],
+    "intro": {
+      "pt-BR": "Carbono no meio, um oxigênio de cada lado.",
+      "en": "Carbon in the middle, one oxygen on each side."
+    }
+  },
+  {
+    "kind": "bond",
+    "id": "bond-16",
+    "bondType": "covalent",
+    "formula": "HCN",
+    "name": {
+      "pt-BR": "cianeto de hidrogênio",
+      "en": "hydrogen cyanide"
+    },
+    "curiosity": {
+      "pt-BR": "O HCN tem ligação tripla entre C e N. É muito tóxico e pode ser liberado por caroços de algumas frutas.",
+      "en": "HCN has a triple bond between C and N. It is very toxic and can be released by some fruit pits."
+    },
+    "atoms": [
+      {
+        "symbol": "H",
+        "offsetX": -250,
+        "offsetY": 0
+      },
+      {
+        "symbol": "C",
+        "offsetX": -50,
+        "offsetY": 0
+      },
+      {
+        "symbol": "N",
+        "offsetX": 170,
+        "offsetY": 0
+      }
+    ],
+    "intro": {
+      "pt-BR": "Desafio final: uma simples e uma tripla.",
+      "en": "Final challenge: one single and one triple."
+    }
+  }
+]

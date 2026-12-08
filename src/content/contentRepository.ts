@@ -1,30 +1,37 @@
 import type { ElementDefinition } from '../domain/element/ElementDefinition';
-import type { LevelDefinition } from '../domain/level/LevelDefinition';
+import type {
+  BondLevelDefinition,
+  CampaignLevel,
+  LevelDefinition,
+} from '../domain/level/LevelDefinition';
 import { locateLevel, type LevelLocation } from '../domain/progression/campaign';
 import elementsData from './elements.json';
 import atomBuilderLevelsData from './levels/atom-builder.json';
+import bondLevelsData from './levels/bonds.json';
 import ionLevelsData from './levels/ions.json';
 
 // JSON importado tem tipos largos (string); a integridade é garantida por tests/content.
 export const elementDefinitions = elementsData as readonly ElementDefinition[];
 export const atomBuilderLevels = atomBuilderLevelsData as readonly LevelDefinition[];
 export const ionLevels = ionLevelsData as readonly LevelDefinition[];
+export const bondLevels = bondLevelsData as readonly BondLevelDefinition[];
 
-export type CampaignWorldId = 'atoms' | 'ions';
+export type CampaignWorldId = 'atoms' | 'ions' | 'bonds';
 
 export interface CampaignWorld {
   readonly id: CampaignWorldId;
-  readonly levels: readonly LevelDefinition[];
+  readonly levels: readonly CampaignLevel[];
 }
 
 /** Mundos em ordem: o próximo abre quando o anterior é concluído. */
 export const campaignWorlds: readonly CampaignWorld[] = [
   { id: 'atoms', levels: atomBuilderLevels },
   { id: 'ions', levels: ionLevels },
+  { id: 'bonds', levels: bondLevels },
 ];
 
 /** Todas as fases da campanha em sequência; o índice da cena é a posição aqui. */
-export const campaignLevels: readonly LevelDefinition[] = campaignWorlds.flatMap(
+export const campaignLevels: readonly CampaignLevel[] = campaignWorlds.flatMap(
   (world) => world.levels,
 );
 

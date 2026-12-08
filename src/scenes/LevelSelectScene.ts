@@ -5,9 +5,9 @@ import {
   locateCampaignLevel,
   type CampaignWorld,
 } from '../content/contentRepository';
-import { SceneKeys, type AtomBuilderSceneData } from '../config/sceneKeys';
+import { SceneKeys } from '../config/sceneKeys';
 import { fontFamily, themeColors, toColorNumber } from '../config/theme';
-import type { LevelDefinition } from '../domain/level/LevelDefinition';
+import { isBondLevel, type CampaignLevel } from '../domain/level/LevelDefinition';
 import { firstCampaignIndexOfWorld } from '../domain/progression/campaign';
 import { findNextLockedSkin, starsRequiredBySkin } from '../domain/progression/mascotSkins';
 import {
@@ -20,9 +20,10 @@ import { translate } from '../services/i18n/i18n';
 import { saveService, soundService } from '../services/serviceRegistry';
 import { createButton, type Button } from '../ui/Button';
 import { formatNuclideLabel } from '../ui/ionText';
-import { designCenter } from '../ui/layout';
+import { byOrientation, getDesignCenter } from '../ui/layout';
 import { translateSkinName } from '../ui/mascot/skinNames';
 import { drawSceneBackground } from '../ui/SceneBackground';
+import { startCampaignLevel } from './campaignNavigation';
 
 type LevelCellState = 'completed' | 'next' | 'locked';
 
@@ -31,10 +32,7 @@ export interface LevelSelectSceneData {
   readonly worldIndex?: number;
 }
 
-const columnCount = 6;
-const cellWidth = 160;
 const cellHeight = 105;
-const cellGap = 20;
 const gridTop = 238;
 const maximumStarsPerLevel = 3;
 const levelCountsByWorld = campaignWorlds.map((world) => world.levels.length);
@@ -65,7 +63,7 @@ export class LevelSelectScene extends Phaser.Scene {
     }
     if (!this.isWorldUnlocked(this.selectedWorldIndex, progress)) {
       this.add
-        .text(designCenter.x, 420, translate('levelSelect.worldLocked'), {
+        .text(getDesignCenter().x, byOrientation(420, 600), translate('levelSelect.worldLocked'), {
           fontFamily,
           fontSize: '26px',
           fontStyle: 'bold',
@@ -92,7 +90,7 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   private createHeader(progress: PlayerProgress): void {
-    const centerX = designCenter.x;
+    const centerX = getDesignCenter().x;
     createButton(this, 100, 45, {
       label: translate('levelSelect.back'),
       variant: 'secondary',
@@ -135,7 +133,8 @@ export class LevelSelectScene extends Phaser.Scene {
     const tabSpacing = 220;
     campaignWorlds.forEach((world, worldIndex) => {
       const isSelected = worldIndex === this.selectedWorldIndex;
-      const tabX = designCenter.x + (worldIndex - (campaignWorlds.length - 1) / 2) * tabSpacing;
+      const tabX =
+        getDesignCenter().x + (worldIndex - (campaignWorlds.length - 1) / 2) * tabSpacing;
       const tab: Button = createButton(this, tabX, 180, {
         label: `${worldIndex + 1}. ${translate(`world.${world.id}.name`)}`,
         variant: isSelected ? 'accent' : 'secondary',
@@ -179,16 +178,20 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   private createLevelCell(
-    level: LevelDefinition,
+    level: CampaignLevel,
     levelIndexInWorld: number,
     campaignIndex: number,
     cellState: LevelCellState,
     progress: PlayerProgress,
   ): void {
+    const columnCount = byOrientation(6, 4);
+    const cellWidth = byOrientation(160, 150);
+    const cellGap = byOrientation(20, 16);
     const gridWidth = columnCount * cellWidth + (columnCount - 1) * cellGap;
     const column = levelIndexInWorld % columnCount;
     const row = Math.floor(levelIndexInWorld / columnCount);
-    const cellX = designCenter.x - gridWidth / 2 + cellWidth / 2 + column * (cellWidth + cellGap);
+    const cellX =
+      getDesignCenter().x - gridWidth / 2 + cellWidth / 2 + column * (cellWidth + cellGap);
     const cellY = gridTop + cellHeight / 2 + row * (cellHeight + cellGap);
 
     const borderColorByState: Readonly<Record<LevelCellState, string>> = {
@@ -207,11 +210,9 @@ export class LevelSelectScene extends Phaser.Scene {
       `${levelIndexInWorld + 1}`,
       { fontFamily, fontSize: '16px', fontStyle: 'bold', color: themeColors.textMuted },
     );
-    const targetLabel = formatNuclideLabel(
-      level.targetSymbol,
-      level.targetMassNumber,
-      level.targetCharge ?? 0,
-    );
+    const targetLabel = isBondLevel(level)
+      ? level.formula
+      : formatNuclideLabel(level.targetSymbol, level.targetMassNumber, level.targetCharge ?? 0);
     const atomLabel = this.add
       .text(cellX, cellY - 8, isLocked ? '?' : targetLabel, {
         fontFamily,
@@ -256,7 +257,6 @@ export class LevelSelectScene extends Phaser.Scene {
 
   private startLevel(campaignIndex: number): void {
     soundService.playClick();
-    const sceneData: AtomBuilderSceneData = { mode: 'campaign', levelIndex: campaignIndex };
-    this.scene.start(SceneKeys.AtomBuilder, sceneData);
+    startCampaignLevel(this, campaignIndex);
   }
 }

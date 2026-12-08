@@ -14,10 +14,11 @@ import { countTotalStars, findNextLevelIndex } from '../domain/progression/Playe
 import { translate } from '../services/i18n/i18n';
 import { saveService, soundService, toggleSoundMuted } from '../services/serviceRegistry';
 import { createButton } from '../ui/Button';
-import { designCenter } from '../ui/layout';
+import { byOrientation, getDesignCenter, getDesignSize, isPortraitLayout } from '../ui/layout';
 import { Mascot } from '../ui/mascot/Mascot';
 import { translateSkinName } from '../ui/mascot/skinNames';
 import { drawSceneBackground } from '../ui/SceneBackground';
+import { startCampaignLevel } from './campaignNavigation';
 
 const mascotPixelScale = 5;
 const mascotHitArea = { width: 35 * mascotPixelScale, height: 23 * mascotPixelScale };
@@ -30,11 +31,19 @@ export class MenuScene extends Phaser.Scene {
   }
 
   create(): void {
-    const centerX = designCenter.x;
-    const centerY = designCenter.y;
+    const { x: centerX, y: centerY } = getDesignCenter();
 
     drawSceneBackground(this);
     this.createTopButtons();
+    if (isPortraitLayout()) {
+      this.createMascot(120, 200);
+      this.createTitle(centerX, 400);
+      this.createSubtitle(centerX, 480);
+      this.createProgressSummary(centerX, 545);
+      this.createPlayButton(centerX, 670);
+      this.createStackedSecondaryButtons(centerX, 830);
+      return;
+    }
     this.createMascot(centerX - 210, 115);
     this.createTitle(centerX, centerY - 110);
     this.createSubtitle(centerX, centerY - 40);
@@ -44,7 +53,8 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private createTopButtons(): void {
-    const soundButton = createButton(this, 1010, 40, {
+    const rightEdge = getDesignSize().width;
+    const soundButton = createButton(this, rightEdge - byOrientation(270, 290), 40, {
       label: translate(soundService.isMuted() ? 'sound.off' : 'sound.on'),
       variant: 'secondary',
       fontSize: 20,
@@ -53,7 +63,7 @@ export class MenuScene extends Phaser.Scene {
         soundButton.setLabel(translate(isMuted ? 'sound.off' : 'sound.on'));
       },
     });
-    createButton(this, 1170, 40, {
+    createButton(this, rightEdge - byOrientation(110, 115), 40, {
       label: translate('menu.howToPlay'),
       variant: 'secondary',
       fontSize: 20,
@@ -65,7 +75,7 @@ export class MenuScene extends Phaser.Scene {
   private createMascot(positionX: number, positionY: number): void {
     this.mascot = new Mascot(this, positionX, positionY, {
       pixelScale: mascotPixelScale,
-      bubbleMaximumWidth: 420,
+      bubbleMaximumWidth: byOrientation(420, 470),
     });
     this.mascot.say(
       `${translate('mascot.menuGreeting')} ${this.describeSkinHint(countTotalStars(saveService.loadProgress()))}`,
@@ -132,6 +142,8 @@ export class MenuScene extends Phaser.Scene {
         fontFamily,
         fontSize: '28px',
         color: themeColors.textMuted,
+        align: 'center',
+        wordWrap: { width: byOrientation(1100, 620) },
       })
       .setOrigin(0.5);
   }
@@ -172,29 +184,57 @@ export class MenuScene extends Phaser.Scene {
 
   private createSecondaryButtons(centerX: number, positionY: number): void {
     const buttonSpacing = 270;
-    createButton(this, centerX - buttonSpacing, positionY, {
+    this.createLevelsButton(centerX - buttonSpacing, positionY);
+    this.createDailyButton(centerX, positionY);
+    this.createAlbumButton(centerX + buttonSpacing, positionY);
+    this.createDailyStatus(centerX, positionY + 55);
+  }
+
+  /** Retrato: os botões ficam um embaixo do outro, com a mesma largura. */
+  private createStackedSecondaryButtons(centerX: number, topY: number): void {
+    const rowSpacing = 115;
+    this.createDailyButton(centerX, topY);
+    this.createDailyStatus(centerX, topY + 55);
+    this.createLevelsButton(centerX, topY + rowSpacing + 30);
+    this.createAlbumButton(centerX, topY + rowSpacing * 2 + 30);
+  }
+
+  private createLevelsButton(positionX: number, positionY: number): void {
+    createButton(this, positionX, positionY, {
       label: translate('menu.levels'),
       variant: 'primary',
       fontSize: 28,
+      minWidth: byOrientation(0, 360),
       onClick: () => this.scene.start(SceneKeys.LevelSelect),
     });
-    createButton(this, centerX, positionY, {
+  }
+
+  private createDailyButton(positionX: number, positionY: number): void {
+    createButton(this, positionX, positionY, {
       label: translate('menu.daily'),
       variant: 'success',
       fontSize: 28,
+      minWidth: byOrientation(0, 360),
       onClick: () => {
         const sceneData: AtomBuilderSceneData = { mode: 'daily' };
         this.scene.start(SceneKeys.AtomBuilder, sceneData);
       },
     });
-    createButton(this, centerX + buttonSpacing, positionY, {
+  }
+
+  private createAlbumButton(positionX: number, positionY: number): void {
+    createButton(this, positionX, positionY, {
       label: translate('menu.album'),
       variant: 'primary',
       fontSize: 28,
+      minWidth: byOrientation(0, 360),
       onClick: () => this.scene.start(SceneKeys.Album),
     });
+  }
+
+  private createDailyStatus(positionX: number, positionY: number): void {
     this.add
-      .text(centerX, positionY + 55, this.describeDailyStatus(), {
+      .text(positionX, positionY, this.describeDailyStatus(), {
         fontFamily,
         fontSize: '18px',
         fontStyle: 'bold',
@@ -221,10 +261,6 @@ export class MenuScene extends Phaser.Scene {
   /** Joga direto: as explicações do Bóris aparecem dentro das primeiras fases. */
   private startNextLevel(): void {
     const levelIds = campaignLevels.map((level) => level.id);
-    const sceneData: AtomBuilderSceneData = {
-      mode: 'campaign',
-      levelIndex: findNextLevelIndex(levelIds, saveService.loadProgress()),
-    };
-    this.scene.start(SceneKeys.AtomBuilder, sceneData);
+    startCampaignLevel(this, findNextLevelIndex(levelIds, saveService.loadProgress()));
   }
 }
