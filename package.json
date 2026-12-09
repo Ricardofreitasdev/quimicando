@@ -13,7 +13,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "brand:images": "node scripts/generate-brand-images.mjs"
+    "brand:images": "node scripts/generate-brand-images.mjs",
+    "screens": "node scripts/capture-screens.mjs"
   },
   "dependencies": {
     "@fontsource-variable/nunito": "^5.3.1",
