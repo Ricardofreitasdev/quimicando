@@ -171,8 +171,9 @@ export class LevelSelectScene extends Phaser.Scene {
     }
     const centerX = getDesignCenter().x;
     createButton(this, 100, 45, {
-      label: translate('levelSelect.back'),
+      label: translate('topBar.back'),
       variant: 'secondary',
+      hasBackChevron: true,
       fontSize: 22,
       onClick: () => this.scene.start(SceneKeys.Menu),
     });

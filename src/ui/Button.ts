@@ -14,6 +14,8 @@ export interface ButtonOptions {
   readonly minHeight?: number;
   /** Lado mínimo da área de toque, maior que o desenho se preciso. */
   readonly minimumTouchSize?: number;
+  /** Seta "voltar" desenhada antes do texto (igual em todas as telas). */
+  readonly hasBackChevron?: boolean;
 }
 
 interface VariantStyle {
@@ -63,6 +65,8 @@ const verticalPadding = 12;
 const edgeDepth = 6;
 const borderWidth = 2;
 const cornerRadius = 16;
+const chevronWidth = 9;
+const chevronGap = 10;
 /** 96 de design viram cerca de 44 a 48 pt num celular em pé: o mínimo para o dedo. */
 export const defaultMinimumTouchSize = 96;
 
@@ -75,6 +79,7 @@ export class Button extends Phaser.GameObjects.Container {
   private readonly minWidth: number;
   private readonly minHeight: number;
   private readonly minimumTouchSize: number;
+  private readonly hasBackChevron: boolean;
   /** Só conta o clique se o toque começou neste botão (soltar um arrasto aqui não clica). */
   private isPressed = false;
 
@@ -84,6 +89,7 @@ export class Button extends Phaser.GameObjects.Container {
     this.minWidth = options.minWidth ?? 0;
     this.minHeight = options.minHeight ?? 0;
     this.minimumTouchSize = options.minimumTouchSize ?? defaultMinimumTouchSize;
+    this.hasBackChevron = options.hasBackChevron === true;
 
     this.faceGraphics = scene.add.graphics();
     this.labelText = scene.add
@@ -127,7 +133,11 @@ export class Button extends Phaser.GameObjects.Container {
   }
 
   private redraw(isPressed: boolean): void {
-    const width = Math.max(this.labelText.width + horizontalPadding * 2, this.minWidth);
+    const chevronSpace = this.hasBackChevron ? chevronWidth + chevronGap : 0;
+    const width = Math.max(
+      this.labelText.width + chevronSpace + horizontalPadding * 2,
+      this.minWidth,
+    );
     const height = Math.max(this.labelText.height + verticalPadding * 2, this.minHeight);
     const left = -width / 2;
     const top = -height / 2;
@@ -148,7 +158,18 @@ export class Button extends Phaser.GameObjects.Container {
       this.faceGraphics.strokeRoundedRect(left, top + pressOffset, width, height, cornerRadius);
     }
 
-    this.labelText.setY(pressOffset);
+    this.labelText.setPosition(chevronSpace / 2, pressOffset);
+    if (this.hasBackChevron) {
+      const chevronHeight = this.labelText.height * 0.42;
+      const chevronRight = chevronSpace / 2 - this.labelText.width / 2 - chevronGap;
+      this.faceGraphics
+        .lineStyle(4, toColorNumber(this.style.textColor), 1)
+        .beginPath()
+        .moveTo(chevronRight, pressOffset - chevronHeight / 2)
+        .lineTo(chevronRight - chevronWidth, pressOffset)
+        .lineTo(chevronRight, pressOffset + chevronHeight / 2)
+        .strokePath();
+    }
     this.hitZone.setSize(
       Math.max(width, this.minimumTouchSize),
       Math.max(height + edgeDepth, this.minimumTouchSize),

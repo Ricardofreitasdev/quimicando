@@ -33,6 +33,7 @@ const landscapeGridTopY = 200;
 const landscapeTileSize = 84;
 const periodCount = 4;
 const progressBarHeight = 16;
+const landscapeProgressBarWidth = 420;
 /** Em pé, as peças ocupam a largura toda e o número atômico fica legível. */
 const portraitTileSize = Math.floor(
   (portraitMetrics.contentWidth - (mainGroupColumnCount - 1) * portraitTileGap) /
@@ -77,6 +78,12 @@ export class AlbumScene extends Phaser.Scene {
         .setOrigin(0.5);
     } else {
       this.createLandscapeHeader(centerX, progressText);
+      this.drawProgressBar(
+        centerX - landscapeProgressBarWidth / 2,
+        138,
+        landscapeProgressBarWidth,
+        discoveredSymbols.size / elementDefinitions.length,
+      );
     }
 
     for (const element of elementDefinitions) {
@@ -103,8 +110,9 @@ export class AlbumScene extends Phaser.Scene {
 
     if (!isPortrait) {
       createButton(this, 100, 45, {
-        label: translate('album.back'),
+        label: translate('topBar.back'),
         variant: 'secondary',
+        hasBackChevron: true,
         fontSize: 22,
         onClick: () => this.scene.start(SceneKeys.Menu),
       });
@@ -165,19 +173,12 @@ export class AlbumScene extends Phaser.Scene {
   private createPortraitProgress(topY: number, discoveredSymbols: ReadonlySet<string>): number {
     const { contentWidth } = portraitMetrics;
     const left = getDesignCenter().x - contentWidth / 2;
-    const discoveredRatio = discoveredSymbols.size / elementDefinitions.length;
-    this.add
-      .graphics()
-      .fillStyle(toColorNumber(themeColors.surfaceRaised), 1)
-      .fillRoundedRect(left, topY, contentWidth, progressBarHeight, progressBarHeight / 2)
-      .fillStyle(toColorNumber(themeColors.highlight), 1)
-      .fillRoundedRect(
-        left,
-        topY,
-        Math.max(progressBarHeight, contentWidth * discoveredRatio),
-        progressBarHeight,
-        progressBarHeight / 2,
-      );
+    this.drawProgressBar(
+      left,
+      topY,
+      contentWidth,
+      discoveredSymbols.size / elementDefinitions.length,
+    );
     const nextElement = [...elementDefinitions]
       .sort((first, second) => first.atomicNumber - second.atomicNumber)
       .find((element) => !discoveredSymbols.has(element.symbol));
@@ -202,6 +203,22 @@ export class AlbumScene extends Phaser.Scene {
       )
       .setOrigin(0, 0.5);
     return topY + progressBarHeight + 80;
+  }
+
+  /** Barra da coleção: trilho elevado e preenchimento amarelo (recompensa). */
+  private drawProgressBar(left: number, topY: number, width: number, ratio: number): void {
+    this.add
+      .graphics()
+      .fillStyle(toColorNumber(themeColors.surfaceRaised), 1)
+      .fillRoundedRect(left, topY, width, progressBarHeight, progressBarHeight / 2)
+      .fillStyle(toColorNumber(themeColors.highlight), 1)
+      .fillRoundedRect(
+        left,
+        topY,
+        Math.max(progressBarHeight, width * ratio),
+        progressBarHeight,
+        progressBarHeight / 2,
+      );
   }
 
   private createLandscapeHeader(centerX: number, progressText: string): void {

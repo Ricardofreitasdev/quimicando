@@ -43,6 +43,7 @@ export function createTopBar(scene: Phaser.Scene, options: TopBarOptions): void 
     const backButton = createButton(scene, 0, centerY, {
       label: translate('topBar.back'),
       variant: 'secondary',
+      hasBackChevron: true,
       fontSize: barButtonFontSize,
       onClick: () => {
         soundService.playClick();
