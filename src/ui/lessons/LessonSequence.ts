@@ -4,7 +4,7 @@ import { translate, type TranslationKey } from '../../services/i18n/i18n';
 import { soundService } from '../../services/serviceRegistry';
 import { createButton, type Button } from '../Button';
 import { addScreenBackdrop, isPortraitLayout } from '../layout';
-import { Mascot } from '../mascot/Mascot';
+import { hideSceneMascots, Mascot } from '../mascot/Mascot';
 import { createPanel } from '../Panel';
 import {
   getLessonCardGeometry,
@@ -42,6 +42,7 @@ export class LessonSequence {
   private readonly ownedObjects: OwnedObject[] = [];
   private cardContent?: Phaser.GameObjects.Container;
   private cardPosition = 0;
+  private showSceneMascots: () => void = () => undefined;
 
   constructor(scene: Phaser.Scene, options: LessonSequenceOptions) {
     this.scene = scene;
@@ -51,7 +52,9 @@ export class LessonSequence {
     const centerX = geometry.centerX;
 
     if (options.isOverlay) {
-      this.own(addScreenBackdrop(scene, 0x05070f, 0.94));
+      this.showSceneMascots = hideSceneMascots(scene);
+      // Opaco: nada da cena de trás vaza por baixo do cartão e dos pontinhos.
+      this.own(addScreenBackdrop(scene, 0x05070f, 1));
     }
     this.own(
       createPanel(scene, centerX, geometry.centerY, geometry.width, geometry.height, {
@@ -206,6 +209,7 @@ export class LessonSequence {
     for (const ownedObject of this.ownedObjects) {
       ownedObject.destroy();
     }
+    this.showSceneMascots();
     this.options.onFinish();
   }
 }

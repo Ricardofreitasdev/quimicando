@@ -966,7 +966,18 @@ export class LessonCardRenderer {
       this.geometry.illustrationY,
       electrons,
     );
-    this.scene.tweens.add({ targets: electronRing, angle: 360, duration: 6000, repeat: -1 });
+    // O anel gira, mas cada elétron fica de pé: o sinal "−" não inclina.
+    this.scene.tweens.add({
+      targets: electronRing,
+      angle: 360,
+      duration: 6000,
+      repeat: -1,
+      onUpdate: () => {
+        for (const electron of electrons) {
+          electron.setAngle(-electronRing.angle);
+        }
+      },
+    });
 
     const nucleusLabel = this.createCaption(
       this.geometry.illustrationX,

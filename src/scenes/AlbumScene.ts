@@ -3,7 +3,13 @@ import { byOrientation, getDesignCenter, getDesignSize, isPortraitLayout } from 
 import { createTopBar, getTopBarBottom } from '../ui/TopBar';
 import { elementDefinitions } from '../content/contentRepository';
 import { SceneKeys } from '../config/sceneKeys';
-import { fontFamily, portraitFontSizes, portraitMetrics, themeColors } from '../config/theme';
+import {
+  fontFamily,
+  portraitFontSizes,
+  portraitMetrics,
+  themeColors,
+  toColorNumber,
+} from '../config/theme';
 import type { ElementDefinition } from '../domain/element/ElementDefinition';
 import { localize, translate } from '../services/i18n/i18n';
 import { saveService } from '../services/serviceRegistry';
@@ -14,17 +20,18 @@ import { drawSceneBackground } from '../ui/SceneBackground';
 /** Só os grupos 1, 2 e 13–18 (os únicos com elementos até Z = 20): sem o vão dos metais de transição. */
 const mainGroupColumnCount = 8;
 const firstGroupAfterTransitionMetals = 13;
-const landscapeTileGap = 6;
-const portraitTileGap = 4;
+const landscapeTileGap = 8;
+const portraitTileGap = 8;
 const landscapeGridTopY = 200;
 const landscapeTileSize = 84;
 const periodCount = 4;
+const progressBarHeight = 16;
 /** Em pé, as peças ocupam a largura toda e o número atômico fica legível. */
 const portraitTileSize = Math.floor(
   (portraitMetrics.contentWidth - (mainGroupColumnCount - 1) * portraitTileGap) /
     mainGroupColumnCount,
 );
-const portraitMinimumNumberFontSize = 22;
+const portraitMinimumNumberFontSize = 18;
 
 function getGridTopY(): number {
   return byOrientation(landscapeGridTopY, getTopBarBottom() + 110);
@@ -50,7 +57,6 @@ export class AlbumScene extends Phaser.Scene {
     if (isPortrait) {
       createTopBar(this, {
         title: translate('album.title'),
-        titleColor: themeColors.primary,
         onBack: () => this.scene.start(SceneKeys.Menu),
       });
       this.add
@@ -69,8 +75,11 @@ export class AlbumScene extends Phaser.Scene {
     }
 
     const gridBottomY = getGridTopY() + periodCount * (this.tileSize() + this.tileGap());
+    const detailTopY = isPortrait
+      ? this.createPortraitProgress(gridBottomY + 32, discoveredSymbols)
+      : 600;
     this.detailText = this.add
-      .text(centerX, byOrientation(600, gridBottomY + 40), translate('album.selectHint'), {
+      .text(centerX, detailTopY, translate('album.selectHint'), {
         fontFamily,
         fontSize: `${byOrientation(24, portraitFontSizes.body)}px`,
         color: themeColors.textMuted,
@@ -87,6 +96,52 @@ export class AlbumScene extends Phaser.Scene {
         onClick: () => this.scene.start(SceneKeys.Menu),
       });
     }
+  }
+
+  /**
+   * Em pé, embaixo da tabela: barra de progresso da coleção e o próximo elemento
+   * a descobrir. Devolve onde o detalhe do elemento tocado começa.
+   */
+  private createPortraitProgress(topY: number, discoveredSymbols: ReadonlySet<string>): number {
+    const { contentWidth } = portraitMetrics;
+    const left = getDesignCenter().x - contentWidth / 2;
+    const discoveredRatio = discoveredSymbols.size / elementDefinitions.length;
+    this.add
+      .graphics()
+      .fillStyle(toColorNumber(themeColors.surfaceSunken), 1)
+      .fillRoundedRect(left, topY, contentWidth, progressBarHeight, progressBarHeight / 2)
+      .fillStyle(toColorNumber(themeColors.highlight), 1)
+      .fillRoundedRect(
+        left,
+        topY,
+        Math.max(progressBarHeight, contentWidth * discoveredRatio),
+        progressBarHeight,
+        progressBarHeight / 2,
+      );
+    const nextElement = [...elementDefinitions]
+      .sort((first, second) => first.atomicNumber - second.atomicNumber)
+      .find((element) => !discoveredSymbols.has(element.symbol));
+    if (nextElement === undefined) {
+      return topY + progressBarHeight + 40;
+    }
+    this.add
+      .text(
+        left,
+        topY + progressBarHeight + 28,
+        translate('album.nextToDiscover', {
+          element: localize(nextElement.name),
+          symbol: nextElement.symbol,
+          atomicNumber: nextElement.atomicNumber,
+        }),
+        {
+          fontFamily,
+          fontSize: `${portraitFontSizes.caption}px`,
+          fontStyle: '700',
+          color: themeColors.textMuted,
+        },
+      )
+      .setOrigin(0, 0.5);
+    return topY + progressBarHeight + 80;
   }
 
   private createLandscapeHeader(centerX: number, progressText: string): void {
@@ -133,6 +188,7 @@ export class AlbumScene extends Phaser.Scene {
       atomicNumber: element.atomicNumber,
       accentColor: themeColors.primary,
       isDimmed: !isDiscovered,
+      appearance: 'filled',
       minimumNumberFontSize: byOrientation(0, portraitMinimumNumberFontSize),
     });
 

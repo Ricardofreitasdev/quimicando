@@ -6,6 +6,7 @@ const horizontalPadding = 18;
 const verticalPadding = 12;
 const tailWidth = 14;
 const cornerRadius = 16;
+const moodStripeWidth = 4;
 
 /** De que lado fica quem fala: à esquerda (padrão) ou em cima (balão centralizado). */
 export type SpeechBubbleTailSide = 'left' | 'top';
@@ -29,7 +30,7 @@ export class SpeechBubble extends Phaser.GameObjects.Container {
     const isTailOnTop = tailSide === 'top';
     this.messageText = scene.add
       .text(
-        isTailOnTop ? 0 : tailWidth + horizontalPadding,
+        isTailOnTop ? 0 : tailWidth + horizontalPadding + moodStripeWidth,
         isTailOnTop ? tailWidth + verticalPadding : 0,
         '',
         {
@@ -61,7 +62,10 @@ export class SpeechBubble extends Phaser.GameObjects.Container {
   }
 
   private redraw(accentColor: string): void {
-    const width = this.messageText.width + horizontalPadding * 2;
+    const width =
+      this.messageText.width +
+      horizontalPadding * 2 +
+      (this.tailSide === 'left' ? moodStripeWidth : 0);
     const height = this.messageText.height + verticalPadding * 2;
     if (this.tailSide === 'top') {
       this.redrawWithTailOnTop(accentColor, width, height);
@@ -70,14 +74,15 @@ export class SpeechBubble extends Phaser.GameObjects.Container {
     const left = tailWidth;
     const top = -height / 2;
 
+    // Balão neutro: o humor aparece só no rabinho e numa faixa à esquerda.
     this.bubbleGraphics.clear();
-    this.bubbleGraphics.fillStyle(toColorNumber(themeColors.surface), 1);
+    this.bubbleGraphics.fillStyle(toColorNumber(themeColors.surfaceRaised), 1);
     this.bubbleGraphics.fillRoundedRect(left, top, width, height, cornerRadius);
-    this.bubbleGraphics.fillTriangle(0, 0, left + 1, -9, left + 1, 9);
-    this.bubbleGraphics.lineStyle(2, toColorNumber(accentColor), 1);
+    this.bubbleGraphics.lineStyle(2, toColorNumber(themeColors.borderStrong), 1);
     this.bubbleGraphics.strokeRoundedRect(left, top, width, height, cornerRadius);
-    this.bubbleGraphics.lineBetween(0, 0, left, -9);
-    this.bubbleGraphics.lineBetween(0, 0, left, 9);
+    this.bubbleGraphics.fillStyle(toColorNumber(accentColor), 1);
+    this.bubbleGraphics.fillRoundedRect(left + 6, top + 10, moodStripeWidth, height - 20, 2);
+    this.bubbleGraphics.fillTriangle(0, 0, left + 1, -9, left + 1, 9);
   }
 
   /** Balão centralizado embaixo de quem fala, com o rabinho para cima. */
@@ -85,12 +90,11 @@ export class SpeechBubble extends Phaser.GameObjects.Container {
     const left = -width / 2;
     const top = tailWidth;
     this.bubbleGraphics.clear();
-    this.bubbleGraphics.fillStyle(toColorNumber(themeColors.surface), 1);
+    this.bubbleGraphics.fillStyle(toColorNumber(themeColors.surfaceRaised), 1);
     this.bubbleGraphics.fillRoundedRect(left, top, width, height, cornerRadius);
-    this.bubbleGraphics.fillTriangle(0, 0, -10, top + 1, 10, top + 1);
-    this.bubbleGraphics.lineStyle(2, toColorNumber(accentColor), 1);
+    this.bubbleGraphics.lineStyle(2, toColorNumber(themeColors.borderStrong), 1);
     this.bubbleGraphics.strokeRoundedRect(left, top, width, height, cornerRadius);
-    this.bubbleGraphics.lineBetween(0, 0, -10, top);
-    this.bubbleGraphics.lineBetween(0, 0, 10, top);
+    this.bubbleGraphics.fillStyle(toColorNumber(accentColor), 1);
+    this.bubbleGraphics.fillTriangle(0, 0, -10, top + 1, 10, top + 1);
   }
 }

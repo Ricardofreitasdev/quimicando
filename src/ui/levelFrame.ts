@@ -55,7 +55,7 @@ export function createLevelTopBar(scene: Phaser.Scene, options: LevelTopBarOptio
   };
   createTopBar(scene, {
     title: options.title,
-    titleColor: options.titleColor ?? themeColors.textMuted,
+    titleColor: options.titleColor ?? themeColors.textPrimary,
     onBack: () => {
       if (!options.hasUnsavedProgress()) {
         goToMenu();

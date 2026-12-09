@@ -186,7 +186,7 @@ function createPortraitLayout(): BondBuilderLayout {
     moleculeArea: {
       halfWidth: contentWidth / 2,
       halfHeight: (moleculeBottom - moleculeTop) / 2,
-      maximumScale: 1.4,
+      maximumScale: 1.8,
     },
     hint: { x: designWidth / 2, y: hintY },
     resetButton: { x: 0, y: frame.actionRowY },
@@ -379,7 +379,7 @@ export class BondBuilderScene extends Phaser.Scene {
           fontFamily,
           fontSize: `${this.layout.fontSizes.targetBondType}px`,
           fontStyle: 'bold',
-          color: themeColors.accent,
+          color: themeColors.textSecondary,
         },
       )
       .setOrigin(0.5);

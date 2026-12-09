@@ -221,8 +221,8 @@ function createPortraitLayout(): CarbonChainLayout {
       cellWidth: 112,
       cellHeight: nameGridCellHeight,
     },
-    carbonRadius: 33,
-    carbonFontSize: 24,
+    carbonRadius: 40,
+    carbonFontSize: 28,
     namePreview: { x: centerX, y: namePreviewY },
     chipRowLabelX: sideMargin,
     chipRowCenterX: centerX,
@@ -455,7 +455,7 @@ export class CarbonChainScene extends Phaser.Scene {
           fontFamily,
           fontSize: `${this.layout.fontSizes.targetDetail}px`,
           fontStyle: 'bold',
-          color: themeColors.accent,
+          color: themeColors.textSecondary,
           align: 'center',
           wordWrap: { width: 300 },
         },
@@ -487,7 +487,7 @@ export class CarbonChainScene extends Phaser.Scene {
         fontFamily,
         fontSize: `${this.layout.fontSizes.liveClass}px`,
         fontStyle: 'bold',
-        color: themeColors.highlight,
+        color: themeColors.textSecondary,
       })
       .setOrigin(0.5);
   }
@@ -741,13 +741,13 @@ export class CarbonChainScene extends Phaser.Scene {
       const position = this.locateCell(carbon);
       const circle = this.add
         .circle(position.x, position.y, carbonRadius, toColorNumber(themeColors.surface))
-        .setStrokeStyle(4, toColorNumber(themeColors.highlight));
+        .setStrokeStyle(4, toColorNumber(themeColors.primary));
       const groupText = this.add
         .text(position.x, position.y, formatCarbonGroup(countHydrogens(this.chain, carbonIndex)), {
           fontFamily,
           fontSize: `${carbonFontSize}px`,
           fontStyle: 'bold',
-          color: themeColors.highlight,
+          color: themeColors.textPrimary,
         })
         .setOrigin(0.5);
       this.chainObjects.push(circle, groupText);
@@ -764,8 +764,8 @@ export class CarbonChainScene extends Phaser.Scene {
     for (const openCell of openCells) {
       const position = this.locateCell(openCell.cell);
       const ghost = this.add
-        .circle(position.x, position.y, ghostRadius, toColorNumber(themeColors.success), 0.08)
-        .setStrokeStyle(2, toColorNumber(themeColors.success), 0.7);
+        .circle(position.x, position.y, ghostRadius, toColorNumber(themeColors.surfaceRaised), 1)
+        .setStrokeStyle(2, toColorNumber(themeColors.borderStrong), 1);
       const ghostTouchArea = this.add
         .zone(
           position.x,
@@ -779,7 +779,7 @@ export class CarbonChainScene extends Phaser.Scene {
           fontFamily,
           fontSize: '30px',
           fontStyle: 'bold',
-          color: themeColors.success,
+          color: themeColors.textPrimary,
         })
         .setOrigin(0.5);
       ghostTouchArea.on('pointerup', () => this.placeCarbon(openCell));

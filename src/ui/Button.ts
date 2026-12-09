@@ -45,8 +45,12 @@ const variantStyles: Readonly<Record<ButtonVariant, VariantStyle>> = {
   primary: raisedStyle(themeColors.primary),
   success: raisedStyle(themeColors.success),
   secondary: raisedStyle(themeColors.textPrimary),
-  /** Opção ativa de um grupo (aba do mundo): o único contorno neon do grupo. */
-  selected: { ...raisedStyle(themeColors.primary), borderColor: themeColors.primary },
+  /** Opção ativa de um grupo (aba do mundo): fundo tingido de ciano, sem contorno. */
+  selected: {
+    faceColor: themeColors.surfaceSelected,
+    edgeColor: themeColors.surfaceSunken,
+    textColor: themeColors.primary,
+  },
   ghost: { textColor: themeColors.textMuted },
 };
 

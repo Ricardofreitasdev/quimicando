@@ -163,7 +163,7 @@ export class MissionPanel {
         .text(left + metrics.formulaX, rowY, translate(this.formulaKeyFor(particleKey)), {
           fontFamily,
           fontSize: `${metrics.formulaFontSize}px`,
-          color: themeColors.highlight,
+          color: themeColors.textSecondary,
         })
         .setOrigin(0, 0.5);
     }

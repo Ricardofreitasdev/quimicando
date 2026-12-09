@@ -379,7 +379,7 @@ export class AtomBuilderScene extends Phaser.Scene {
   private createPortraitHeader(): void {
     createLevelTopBar(this, {
       title: this.describeHeaderTitle(),
-      titleColor: this.isDailyChallenge ? themeColors.accent : themeColors.textMuted,
+      titleColor: this.isDailyChallenge ? themeColors.success : themeColors.textPrimary,
       hasUnsavedProgress: () =>
         !this.isLevelFinished &&
         particleBuildOrder.some((particleKey) => this.currentComposition[particleKey] > 0),

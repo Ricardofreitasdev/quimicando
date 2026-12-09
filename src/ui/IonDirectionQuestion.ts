@@ -11,7 +11,7 @@ import {
   getVisibleBounds,
   isPortraitLayout,
 } from './layout';
-import { Mascot } from './mascot/Mascot';
+import { hideSceneMascots, Mascot } from './mascot/Mascot';
 import { createPanel } from './Panel';
 
 export interface IonDirectionQuestionOptions {
@@ -27,6 +27,7 @@ type QuestionObject = Phaser.GameObjects.GameObject & Phaser.GameObjects.Compone
 
 const overlayDepth = 300;
 const closeDelayMilliseconds = 1300;
+const portraitQuestionPanelHeight = 560;
 
 /**
  * Antes de montar o íon, o jogador decide: o átomo perde ou ganha elétrons?
@@ -42,8 +43,9 @@ export function showIonDirectionQuestion(
   // Em pé: um cartão só, do Bóris até a base, com o íon em cima e as respostas
   // dentro dele, perto do polegar.
   const { contentWidth, gap, primaryButtonHeight, wideGap } = portraitMetrics;
-  const portraitPanelTop = top + 160;
+  // Cartão do tamanho do conteúdo, encostado na base (o polegar alcança).
   const portraitPanelBottom = bottom - wideGap;
+  const portraitPanelTop = portraitPanelBottom - portraitQuestionPanelHeight;
   const panelCenterY = byOrientation(345, (portraitPanelTop + portraitPanelBottom) / 2);
   const panelHeight = byOrientation(330, portraitPanelBottom - portraitPanelTop);
   const panelWidth = byOrientation(620, contentWidth);
@@ -55,6 +57,7 @@ export function showIonDirectionQuestion(
     return questionObject;
   };
 
+  const showSceneMascots = hideSceneMascots(scene);
   keep(addScreenBackdrop(scene, 0x05070f, 0.95));
   keep(
     createPanel(scene, centerX, panelCenterY, panelWidth, panelHeight, {
@@ -75,7 +78,7 @@ export function showIonDirectionQuestion(
   );
   keep(
     scene.add
-      .text(centerX, byOrientation(panelCenterY - 60, panelCenterY - 80), options.ionSymbol, {
+      .text(centerX, byOrientation(panelCenterY - 70, portraitPanelTop + 170), options.ionSymbol, {
         fontFamily,
         fontSize: byOrientation('110px', '140px'),
         fontStyle: 'bold',
@@ -107,6 +110,7 @@ export function showIonDirectionQuestion(
       for (const questionObject of questionObjects) {
         questionObject.destroy();
       }
+      showSceneMascots();
       options.onCorrectAnswer();
     });
   };
@@ -116,16 +120,16 @@ export function showIonDirectionQuestion(
     panelCenterY + 95,
     portraitPanelBottom - panelPadding - primaryButtonHeight / 2,
   );
-  if (isPortrait) {
+  {
     keep(
       scene.add
         .text(
           centerX,
-          answersY - primaryButtonHeight / 2 - wideGap - 14,
+          answersY - byOrientation(48, primaryButtonHeight / 2 + wideGap + 14),
           translate('question.prompt'),
           {
             fontFamily,
-            fontSize: `${portraitFontSizes.caption}px`,
+            fontSize: `${byOrientation(16, portraitFontSizes.caption)}px`,
             fontStyle: '800',
             color: themeColors.textMuted,
           },

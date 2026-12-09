@@ -212,7 +212,6 @@ export class LevelSelectScene extends Phaser.Scene {
     const totalStars = countTotalStars(progress);
     createTopBar(this, {
       title: `${translate('levelSelect.title')}  ★ ${totalStars}`,
-      titleColor: themeColors.highlight,
       onBack: () => this.scene.start(SceneKeys.Menu),
     });
     this.add

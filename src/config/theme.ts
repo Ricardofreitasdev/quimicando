@@ -6,6 +6,8 @@ export const themeColors = {
   surfaceRaised: '#1c2447',
   /** Lacunas e trilhos (onde algo encaixa). */
   surfaceSunken: '#0f1428',
+  /** Opção ativa de um grupo: surfaceRaised com 15% de ciano. */
+  surfaceSelected: '#184363',
   border: '#2a3463',
   /** Contorno de peça interativa neutra. */
   borderStrong: '#3a4680',
@@ -20,6 +22,8 @@ export const themeColors = {
   danger: '#ff4d6d',
   textPrimary: '#e8f1ff',
   textMuted: '#8a97b8',
+  /** Rótulos de apoio (tarefa, fórmula, classe): 8,3:1 sobre surface. */
+  textSecondary: '#a7b3d1',
   /** Texto bloqueado: sólido, sem transparência (3,2:1 sobre surface). */
   textDisabled: '#5d6a8f',
   /** Texto sobre botão preenchido de acento (5,96:1 sobre o magenta). */

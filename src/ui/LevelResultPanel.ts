@@ -8,7 +8,7 @@ import { soundService } from '../services/serviceRegistry';
 import { createElementTile } from './ElementTile';
 import { createButton, type Button } from './Button';
 import { createPanel } from './Panel';
-import { Mascot } from './mascot/Mascot';
+import { hideSceneMascots, Mascot } from './mascot/Mascot';
 
 export interface LevelResultPanelOptions {
   /** Título do painel; padrão "Átomo completo!". */
@@ -47,6 +47,8 @@ type LayeredGameObject = Phaser.GameObjects.GameObject & Phaser.GameObjects.Comp
 export function showLevelResultPanel(scene: Phaser.Scene, options: LevelResultPanelOptions): void {
   // Overlay interativo impede cliques no jogo por trás do painel.
   addScreenBackdrop(scene, 0x02030a, 0.72).setDepth(overlayDepth);
+  // O painel tem o próprio Bóris comemorando: o da cena sai de vista.
+  hideSceneMascots(scene);
   if (isPortraitLayout()) {
     showPortraitResultSheet(scene, options);
     return;

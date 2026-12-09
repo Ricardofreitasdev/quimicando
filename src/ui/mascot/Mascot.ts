@@ -265,3 +265,23 @@ function lookIndex(distance: number): 0 | 1 | 2 {
   }
   return distance > lookDeadZone ? 2 : 1;
 }
+
+/**
+ * Esconde os Bóris que já estão na cena (para uma sobreposição com o próprio Bóris
+ * não mostrar dois). Devolve a função que os mostra de novo.
+ */
+export function hideSceneMascots(scene: Phaser.Scene): () => void {
+  const hiddenMascots = scene.children.list.filter(
+    (child): child is Mascot => child instanceof Mascot && child.visible,
+  );
+  for (const mascot of hiddenMascots) {
+    mascot.setVisible(false);
+  }
+  return () => {
+    for (const mascot of hiddenMascots) {
+      if (mascot.active) {
+        mascot.setVisible(true);
+      }
+    }
+  };
+}

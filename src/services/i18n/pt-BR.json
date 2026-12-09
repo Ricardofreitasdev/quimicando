@@ -32,6 +32,7 @@
   "result.allLevelsDone": "Você completou todas as fases!",
   "album.title": "Tabela Periódica",
   "album.progress": "{discovered}/{total} descobertos",
+  "album.nextToDiscover": "Próximo a descobrir: {element} ({symbol}, Z = {atomicNumber})",
   "album.back": "Voltar",
   "album.locked": "Elemento ainda não descoberto. Monte-o em uma fase!",
   "album.selectHint": "Toque em um elemento descoberto para ver a curiosidade.",

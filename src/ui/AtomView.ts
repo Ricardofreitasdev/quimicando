@@ -16,6 +16,9 @@ const shellRotationIncrementMilliseconds = 5000;
 type NucleonKind = 'proton' | 'neutron';
 
 /** Desenha o átomo no modelo simplificado de Bohr: núcleo + camadas circulares. */
+/** Quanto um átomo de poucas camadas pode crescer para ocupar a área livre. */
+const maximumAtomGrowth = 1.6;
+
 export class AtomView extends Phaser.GameObjects.Container {
   private readonly nucleusGraphics: Phaser.GameObjects.Graphics;
   private shellContainers: Phaser.GameObjects.Container[] = [];
@@ -77,7 +80,9 @@ export class AtomView extends Phaser.GameObjects.Container {
 
   private fitInsideMaximumRadius(visibleShellCount: number): void {
     const outerRadius = AtomView.getShellRadius(visibleShellCount - 1) + electronGlowRadius;
-    this.baseScale = Math.min(1, this.maximumRadius / outerRadius);
+    // Com área limitada (em pé), o átomo pequeno cresce para ser o herói da tela.
+    const maximumGrowth = Number.isFinite(this.maximumRadius) ? maximumAtomGrowth : 1;
+    this.baseScale = Math.min(maximumGrowth, this.maximumRadius / outerRadius);
     this.setScale(this.baseScale);
   }
 

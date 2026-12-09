@@ -32,6 +32,7 @@
   "result.allLevelsDone": "You completed every level!",
   "album.title": "Periodic Table",
   "album.progress": "{discovered}/{total} discovered",
+  "album.nextToDiscover": "Next to discover: {element} ({symbol}, Z = {atomicNumber})",
   "album.back": "Back",
   "album.locked": "Not discovered yet. Build it in a level!",
   "album.selectHint": "Tap a discovered element to see its fun fact.",
