@@ -674,14 +674,15 @@ export class CarbonChainScene extends Phaser.Scene {
     return this.isBuildTask ? this.layout.buildGrid : this.layout.nameGrid;
   }
 
-  /** Centro da casa na tela. Na tarefa name, a cadeia fica centrada na área. */
+  /**
+   * Centro da casa na tela. A cadeia fica sempre centrada na horizontal e se
+   * reposiciona conforme cresce; na montagem, as linhas seguem a grade.
+   */
   private locateCell(cell: GridCell): ScreenPosition {
     const grid = this.activeGrid;
     const columns = this.chain.carbons.map((carbon) => carbon.column);
     const rows = this.chain.carbons.map((carbon) => carbon.row);
-    const centerColumn = this.isBuildTask
-      ? (buildGridSize.columns - 1) / 2
-      : (Math.min(...columns) + Math.max(...columns)) / 2;
+    const centerColumn = (Math.min(...columns) + Math.max(...columns)) / 2;
     const centerRow = this.isBuildTask
       ? (buildGridSize.rows - 1) / 2
       : (Math.min(...rows) + Math.max(...rows)) / 2;
