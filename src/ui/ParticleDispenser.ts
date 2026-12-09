@@ -85,6 +85,8 @@ const repeatAcceleration = 0.8;
  * Fonte de partículas: arraste até o átomo (ou só toque) para adicionar;
  * segure para adicionar várias. O botão − remove (e também repete se segurado).
  */
+const removeButtonRadius = 12;
+
 export class ParticleDispenser extends Phaser.GameObjects.Container {
   private readonly countText: Phaser.GameObjects.Text;
   private readonly highlightRing: Phaser.GameObjects.Arc;
@@ -147,14 +149,33 @@ export class ParticleDispenser extends Phaser.GameObjects.Container {
       })
       .setOrigin(count.originX, 0.5);
 
+    // "−" como botão pequeno do mesmo sistema: face elevada, cantos arredondados.
+    const removeFaceWidth = this.geometry.removeFontSize * 0.6 + this.geometry.removePaddingX * 2;
+    const removeFaceHeight = this.geometry.removeFontSize * 1.25;
+    const removeButtonFace = scene.add
+      .graphics({ x: removePoint.x, y: removePoint.y })
+      .fillStyle(toColorNumber(themeColors.surfaceRaised), 1)
+      .fillRoundedRect(
+        -removeFaceWidth / 2,
+        -removeFaceHeight / 2,
+        removeFaceWidth,
+        removeFaceHeight,
+        removeButtonRadius,
+      )
+      .lineStyle(2, toColorNumber(themeColors.borderStrong), 1)
+      .strokeRoundedRect(
+        -removeFaceWidth / 2,
+        -removeFaceHeight / 2,
+        removeFaceWidth,
+        removeFaceHeight,
+        removeButtonRadius,
+      );
     const removeButton = scene.add
       .text(removePoint.x, removePoint.y, '−', {
         fontFamily,
         fontSize: `${this.geometry.removeFontSize}px`,
         fontStyle: 'bold',
         color: themeColors.textPrimary,
-        backgroundColor: themeColors.border,
-        padding: { x: this.geometry.removePaddingX, y: 0 },
       })
       .setOrigin(0.5);
     const removeTouchArea = scene.add
@@ -177,6 +198,7 @@ export class ParticleDispenser extends Phaser.GameObjects.Container {
       chargeSymbolText,
       labelText,
       this.countText,
+      removeButtonFace,
       removeButton,
       sourceTouchArea,
       removeTouchArea,

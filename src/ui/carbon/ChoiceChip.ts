@@ -18,7 +18,7 @@ export interface ChoiceChipOptions {
   readonly onSelect: () => void;
 }
 
-/** Peça de escolha (ex.: prefixo "but"): contorno neon, preenchida quando escolhida. */
+/** Peça de escolha (ex.: prefixo "but"): neutra em repouso, ciano quando escolhida. */
 export class ChoiceChip extends Phaser.GameObjects.Container {
   private readonly chipGraphics: Phaser.GameObjects.Graphics;
   private readonly labelText: Phaser.GameObjects.Text;
@@ -40,7 +40,7 @@ export class ChoiceChip extends Phaser.GameObjects.Container {
         fontFamily,
         fontSize: `${options.fontSize}px`,
         fontStyle: 'bold',
-        color: themeColors.primary,
+        color: themeColors.textPrimary,
       })
       .setOrigin(0.5);
     this.add([this.chipGraphics, this.labelText]);
@@ -67,11 +67,12 @@ export class ChoiceChip extends Phaser.GameObjects.Container {
     const left = -this.chipWidth / 2;
     const top = -this.chipHeight / 2;
     this.chipGraphics.clear();
+    // Em repouso, neutra; escolhida, preenchida de ciano.
     this.chipGraphics
-      .fillStyle(toColorNumber(isSelected ? themeColors.primary : themeColors.surface), 1)
+      .fillStyle(toColorNumber(isSelected ? themeColors.primary : themeColors.surfaceRaised), 1)
       .fillRoundedRect(left, top, this.chipWidth, this.chipHeight, cornerRadius)
-      .lineStyle(3, toColorNumber(themeColors.primary), 1)
+      .lineStyle(2, toColorNumber(isSelected ? themeColors.primary : themeColors.borderStrong), 1)
       .strokeRoundedRect(left, top, this.chipWidth, this.chipHeight, cornerRadius);
-    this.labelText.setColor(isSelected ? themeColors.background : themeColors.primary);
+    this.labelText.setColor(isSelected ? themeColors.onAccent : themeColors.textPrimary);
   }
 }

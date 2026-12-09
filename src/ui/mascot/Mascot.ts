@@ -24,6 +24,8 @@ export interface MascotOptions {
   readonly pixelScale: number;
   /** Largura máxima do balão de fala, à direita do mascote. Sem valor: sem balão. */
   readonly bubbleMaximumWidth?: number;
+  /** Balão à direita (padrão) ou centralizado embaixo do Bóris. */
+  readonly bubblePlacement?: 'right' | 'below';
   /** Visual do Bóris. Sem valor: o escolhido pelo jogador. */
   readonly skinId?: MascotSkinId;
 }
@@ -76,13 +78,24 @@ export class Mascot extends Phaser.GameObjects.Container {
     this.add(bobbingLayer);
 
     if (options.bubbleMaximumWidth !== undefined) {
-      const orbitRightEdge = Math.ceil(borisOrbit.horizontalRadius) + 1;
-      this.speechBubble = new SpeechBubble(
-        scene,
-        orbitRightEdge * this.pixelScale,
-        0,
-        options.bubbleMaximumWidth,
-      );
+      if (options.bubblePlacement === 'below') {
+        const bodyBottomEdge = borisGridHeight - borisCenterY;
+        this.speechBubble = new SpeechBubble(
+          scene,
+          0,
+          bodyBottomEdge * this.pixelScale + 8,
+          options.bubbleMaximumWidth,
+          'top',
+        );
+      } else {
+        const orbitRightEdge = Math.ceil(borisOrbit.horizontalRadius) + 1;
+        this.speechBubble = new SpeechBubble(
+          scene,
+          orbitRightEdge * this.pixelScale,
+          0,
+          options.bubbleMaximumWidth,
+        );
+      }
       this.add(this.speechBubble);
     }
 

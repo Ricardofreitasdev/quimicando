@@ -40,6 +40,7 @@ import { saveService, soundService, toggleSoundMuted } from '../services/service
 import { createBondTouchZone } from '../ui/bondTouchZone';
 import { createButton } from '../ui/Button';
 import { ChoiceChip } from '../ui/carbon/ChoiceChip';
+import { NameSlots, type NamePart } from '../ui/carbon/NameSlots';
 import { byOrientation, isPortraitLayout } from '../ui/layout';
 import {
   createLevelTopBar,
@@ -315,7 +316,7 @@ export class CarbonChainScene extends Phaser.Scene {
   private hintTweens: Phaser.Tweens.Tween[] = [];
   private liveFormulaText?: Phaser.GameObjects.Text;
   private liveClassText?: Phaser.GameObjects.Text;
-  private namePreviewText?: Phaser.GameObjects.Text;
+  private namePreview?: NameSlots;
   private nameChoice: NameChoice = {};
   private vocabulary!: NamingVocabulary;
 
@@ -396,13 +397,12 @@ export class CarbonChainScene extends Phaser.Scene {
         fontFamily,
         fontSize: `${this.layout.missionFontSize}px`,
         fontStyle: 'bold',
-        color: themeColors.primary,
+        color: themeColors.textPrimary,
         align: 'center',
         wordWrap: { width: 620 },
         padding: { x: 32, y: 32 },
       })
-      .setOrigin(0.5)
-      .setShadow(0, 0, themeColors.primary, 14, true, true);
+      .setOrigin(0.5);
 
     const soundButton = createButton(this, this.layout.soundButtonX, 40, {
       label: translate(soundService.isMuted() ? 'sound.off' : 'sound.on'),
@@ -530,7 +530,7 @@ export class CarbonChainScene extends Phaser.Scene {
     });
     createButton(this, this.layout.confirmButton.x, this.layout.confirmButton.y, {
       label: translate('level.confirm'),
-      variant: 'success',
+      variant: 'accent',
       fontSize: 34,
       onClick: () => this.confirmAttempt(),
     });
@@ -552,15 +552,7 @@ export class CarbonChainScene extends Phaser.Scene {
             (chipRowYs[0] ?? 0) + this.layout.chipLabelOffsetY - 24 - portraitNamePreviewHeight / 2,
         }
       : this.layout.namePreview;
-    this.namePreviewText = this.add
-      .text(namePreview.x, namePreview.y, '', {
-        fontFamily,
-        fontSize: byOrientation('46px', '56px'),
-        fontStyle: 'bold',
-        color: themeColors.success,
-      })
-      .setOrigin(0.5)
-      .setShadow(0, 0, themeColors.success, 10, true, true);
+    this.namePreview = new NameSlots(this, namePreview.x, namePreview.y, byOrientation(42, 52));
 
     this.createChipRow(
       chipRowYs[0] ?? 0,
@@ -600,7 +592,7 @@ export class CarbonChainScene extends Phaser.Scene {
     } else {
       createButton(this, this.layout.nameConfirmButton.x, this.layout.nameConfirmButton.y, {
         label: translate('level.confirm'),
-        variant: 'success',
+        variant: 'accent',
         fontSize: 34,
         onClick: () => this.confirmAttempt(),
       });
@@ -646,14 +638,36 @@ export class CarbonChainScene extends Phaser.Scene {
     );
   }
 
-  /** Nome montado até agora, com lacunas no que falta: but-_-eno. */
+  /** Nome montado até agora, com encaixes vazios no que falta: [but]-[ ]-[en]o. */
   private refreshNamePreview(): void {
     const { carbonCount, unsaturation, position } = this.nameChoice;
-    const prefix =
-      carbonCount === undefined ? '___' : (this.vocabulary.prefixes[carbonCount - 1] ?? '');
-    const positionPart = this.needsPosition ? `-${position ?? '_'}-` : '';
-    const infix = unsaturation === undefined ? '__' : this.vocabulary.infixes[unsaturation];
-    this.namePreviewText?.setText(`${prefix}${positionPart}${infix}${this.vocabulary.suffix}`);
+    const parts: NamePart[] = [
+      {
+        kind: 'slot',
+        text: carbonCount === undefined ? undefined : this.vocabulary.prefixes[carbonCount - 1],
+        emptyWidthInCharacters: 3,
+      },
+    ];
+    if (this.needsPosition) {
+      parts.push(
+        { kind: 'fixed', text: '-' },
+        {
+          kind: 'slot',
+          text: position === undefined ? undefined : `${position}`,
+          emptyWidthInCharacters: 1,
+        },
+        { kind: 'fixed', text: '-' },
+      );
+    }
+    parts.push(
+      {
+        kind: 'slot',
+        text: unsaturation === undefined ? undefined : this.vocabulary.infixes[unsaturation],
+        emptyWidthInCharacters: 2,
+      },
+      { kind: 'fixed', text: this.vocabulary.suffix },
+    );
+    this.namePreview?.setParts(parts);
   }
 
   private get activeGrid(): ChainGrid {

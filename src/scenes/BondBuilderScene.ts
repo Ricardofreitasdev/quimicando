@@ -318,14 +318,13 @@ export class BondBuilderScene extends Phaser.Scene {
           fontFamily,
           fontSize: `${this.layout.missionFontSize}px`,
           fontStyle: 'bold',
-          color: themeColors.primary,
+          color: themeColors.textPrimary,
           align: 'center',
           wordWrap: { width: 620 },
           padding: { x: 32, y: 32 },
         },
       )
-      .setOrigin(0.5)
-      .setShadow(0, 0, themeColors.primary, 14, true, true);
+      .setOrigin(0.5);
 
     const soundButton = createButton(this, this.layout.soundButtonX, 40, {
       label: translate(soundService.isMuted() ? 'sound.off' : 'sound.on'),
@@ -510,7 +509,7 @@ export class BondBuilderScene extends Phaser.Scene {
     });
     createButton(this, this.layout.confirmButton.x, this.layout.confirmButton.y, {
       label: translate('level.confirm'),
-      variant: 'success',
+      variant: 'accent',
       fontSize: 34,
       onClick: () => this.confirmAttempt(),
     });

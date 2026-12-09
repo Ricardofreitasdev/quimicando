@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { fontFamily, themeColors, toColorNumber } from '../config/theme';
 
-export type ButtonVariant = 'primary' | 'accent' | 'success' | 'secondary' | 'ghost';
+export type ButtonVariant = 'primary' | 'accent' | 'success' | 'secondary' | 'selected' | 'ghost';
 
 export interface ButtonOptions {
   readonly label: string;
@@ -22,27 +22,39 @@ interface VariantStyle {
   readonly textColor: string;
 }
 
-function neonStyle(neonColor: string, edgeColor: string): VariantStyle {
+/** Botão neutro: face elevada e traço discreto; só a cor do texto muda. */
+function raisedStyle(textColor: string): VariantStyle {
   return {
-    faceColor: themeColors.surface,
-    edgeColor,
-    borderColor: neonColor,
-    textColor: neonColor,
+    faceColor: themeColors.surfaceRaised,
+    edgeColor: themeColors.surfaceSunken,
+    borderColor: themeColors.borderStrong,
+    textColor,
   };
 }
 
+/**
+ * Hierarquia: 'accent' é a única ação principal da tela (Jogar, Confirmar, Próxima),
+ * sempre preenchida. Os outros são neutros, para o neon valer como destaque.
+ */
 const variantStyles: Readonly<Record<ButtonVariant, VariantStyle>> = {
-  primary: neonStyle(themeColors.primary, themeColors.primaryDark),
-  accent: neonStyle(themeColors.accent, themeColors.accentDark),
-  success: neonStyle(themeColors.success, themeColors.successDark),
-  secondary: neonStyle(themeColors.textMuted, themeColors.border),
+  accent: {
+    faceColor: themeColors.accent,
+    edgeColor: themeColors.accentDark,
+    textColor: themeColors.onAccent,
+  },
+  primary: raisedStyle(themeColors.primary),
+  success: raisedStyle(themeColors.success),
+  secondary: raisedStyle(themeColors.textPrimary),
+  /** Opção ativa de um grupo (aba do mundo): o único contorno neon do grupo. */
+  selected: { ...raisedStyle(themeColors.primary), borderColor: themeColors.primary },
   ghost: { textColor: themeColors.textMuted },
 };
 
 const defaultFontSize = 28;
 const horizontalPadding = 28;
 const verticalPadding = 12;
-const edgeDepth = 5;
+const edgeDepth = 6;
+const borderWidth = 2;
 const cornerRadius = 16;
 /** 96 de design viram cerca de 44 a 48 pt num celular em pé: o mínimo para o dedo. */
 export const defaultMinimumTouchSize = 96;
@@ -125,7 +137,7 @@ export class Button extends Phaser.GameObjects.Container {
       this.faceGraphics.fillRoundedRect(left, top + pressOffset, width, height, cornerRadius);
     }
     if (borderColor !== undefined) {
-      this.faceGraphics.lineStyle(3, toColorNumber(borderColor), 1);
+      this.faceGraphics.lineStyle(borderWidth, toColorNumber(borderColor), 1);
       this.faceGraphics.strokeRoundedRect(left, top + pressOffset, width, height, cornerRadius);
     }
 

@@ -51,11 +51,12 @@ export class LessonSequence {
     const centerX = geometry.centerX;
 
     if (options.isOverlay) {
-      this.own(addScreenBackdrop(scene, 0x05070f, 0.88));
+      this.own(addScreenBackdrop(scene, 0x05070f, 0.94));
     }
     this.own(
       createPanel(scene, centerX, geometry.centerY, geometry.width, geometry.height, {
         borderColor: themeColors.primary,
+        surfaceAlpha: 1,
       }),
     );
     this.mascot = this.own(

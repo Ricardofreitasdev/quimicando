@@ -105,6 +105,9 @@ const maximumStarsPerLevel = 3;
 const levelCountsByWorld = campaignWorlds.map((world) => world.levels.length);
 
 /** Mapa das fases por mundo: estrelas de cada uma e rejogar as concluídas. */
+/** Cantos dos cartões de fase, iguais aos dos botões. */
+const levelCellRadius = 16;
+
 export class LevelSelectScene extends Phaser.Scene {
   private selectedWorldIndex = 0;
 
@@ -178,11 +181,10 @@ export class LevelSelectScene extends Phaser.Scene {
         fontFamily,
         fontSize: '44px',
         fontStyle: 'bold',
-        color: themeColors.primary,
+        color: themeColors.textPrimary,
         padding: { x: 24, y: 24 },
       })
-      .setOrigin(0.5)
-      .setShadow(0, 0, themeColors.primary, 14, true, true);
+      .setOrigin(0.5);
 
     const totalStars = countTotalStars(progress);
     this.add
@@ -210,7 +212,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const totalStars = countTotalStars(progress);
     createTopBar(this, {
       title: `${translate('levelSelect.title')}  ★ ${totalStars}`,
-      titleColor: themeColors.primary,
+      titleColor: themeColors.highlight,
       onBack: () => this.scene.start(SceneKeys.Menu),
     });
     this.add
@@ -238,7 +240,7 @@ export class LevelSelectScene extends Phaser.Scene {
       );
       const tab: Button = createButton(this, 0, getTabRowY(), {
         label: `${worldIndex + 1}. ${worldName}`,
-        variant: isSelected ? 'accent' : 'secondary',
+        variant: isSelected ? 'selected' : 'secondary',
         fontSize: byOrientation(24, portraitFontSizes.body),
         minWidth: byOrientation(0, portraitTabWidth),
         minHeight: byOrientation(0, portraitTabHeight),
@@ -303,14 +305,22 @@ export class LevelSelectScene extends Phaser.Scene {
       getDesignCenter().x - gridWidth / 2 + cellWidth / 2 + column * (cellWidth + cellGap);
     const cellY = geometry.top + cellHeight / 2 + row * (cellHeight + cellGap);
 
-    const borderColorByState: Readonly<Record<LevelCellState, string>> = {
-      completed: themeColors.primary,
-      next: themeColors.accent,
-      locked: themeColors.border,
+    // Só a próxima fase tem neon: as concluídas já mostram o estado pelas estrelas.
+    const cellStyleByState: Readonly<
+      Record<LevelCellState, { face: string; border: string; borderWidth: number }>
+    > = {
+      completed: { face: themeColors.surfaceRaised, border: themeColors.border, borderWidth: 2 },
+      next: { face: themeColors.surfaceRaised, border: themeColors.accent, borderWidth: 3 },
+      locked: { face: themeColors.surface, border: themeColors.border, borderWidth: 2 },
     };
-    const background = this.add
-      .rectangle(cellX, cellY, cellWidth, cellHeight, toColorNumber(themeColors.surface), 0.9)
-      .setStrokeStyle(3, toColorNumber(borderColorByState[cellState]));
+    const cellStyle = cellStyleByState[cellState];
+    const cellFace = this.add.graphics({ x: cellX, y: cellY });
+    cellFace
+      .fillStyle(toColorNumber(cellStyle.face), 1)
+      .fillRoundedRect(-cellWidth / 2, -cellHeight / 2, cellWidth, cellHeight, levelCellRadius)
+      .lineStyle(cellStyle.borderWidth, toColorNumber(cellStyle.border), 1)
+      .strokeRoundedRect(-cellWidth / 2, -cellHeight / 2, cellWidth, cellHeight, levelCellRadius);
+    const background = this.add.zone(cellX, cellY, cellWidth, cellHeight);
 
     const isLocked = cellState === 'locked';
     const levelNumber = this.add.text(
@@ -330,7 +340,7 @@ export class LevelSelectScene extends Phaser.Scene {
         fontFamily,
         fontSize: `${byOrientation(28, portraitFontSizes.emphasis)}px`,
         fontStyle: 'bold',
-        color: isLocked ? themeColors.textMuted : themeColors.textPrimary,
+        color: isLocked ? themeColors.textDisabled : themeColors.textPrimary,
       })
       .setOrigin(0.5);
 
@@ -346,17 +356,19 @@ export class LevelSelectScene extends Phaser.Scene {
     );
 
     if (isLocked) {
-      for (const cellPart of [background, levelNumber, atomLabel, ...starRow]) {
-        cellPart.setAlpha(0.45);
+      levelNumber.setColor(themeColors.textDisabled);
+      for (const star of starRow) {
+        star.setAlpha(0.5);
       }
       return;
     }
 
     if (cellState === 'next') {
+      // A próxima fase "respira": cresce um pouco e volta.
       this.tweens.add({
-        targets: background,
-        alpha: 0.55,
-        duration: 700,
+        targets: [cellFace, levelNumber, atomLabel, ...starRow],
+        scale: 1.04,
+        duration: 900,
         yoyo: true,
         repeat: -1,
         ease: 'Sine.easeInOut',

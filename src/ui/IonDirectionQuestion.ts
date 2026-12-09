@@ -39,8 +39,15 @@ export function showIonDirectionQuestion(
   const centerX = getDesignCenter().x;
   const isPortrait = isPortraitLayout();
   const { top, bottom } = getVisibleBounds();
-  // Em pé: pergunta no meio, respostas grandes na base, perto do polegar.
-  const panelCenterY = byOrientation(345, getDesignCenter().y - 40);
+  // Em pé: um cartão só, do Bóris até a base, com o íon em cima e as respostas
+  // dentro dele, perto do polegar.
+  const { contentWidth, gap, primaryButtonHeight, wideGap } = portraitMetrics;
+  const portraitPanelTop = top + 160;
+  const portraitPanelBottom = bottom - wideGap;
+  const panelCenterY = byOrientation(345, (portraitPanelTop + portraitPanelBottom) / 2);
+  const panelHeight = byOrientation(330, portraitPanelBottom - portraitPanelTop);
+  const panelWidth = byOrientation(620, contentWidth);
+  const panelPadding = 24;
   const questionObjects: QuestionObject[] = [];
   const keep = <Kept extends QuestionObject>(questionObject: Kept): Kept => {
     questionObject.setDepth(overlayDepth);
@@ -48,10 +55,12 @@ export function showIonDirectionQuestion(
     return questionObject;
   };
 
-  keep(addScreenBackdrop(scene, 0x05070f, 0.88));
+  keep(addScreenBackdrop(scene, 0x05070f, 0.95));
   keep(
-    createPanel(scene, centerX, panelCenterY, 620, byOrientation(330, 240), {
-      borderColor: themeColors.accent,
+    createPanel(scene, centerX, panelCenterY, panelWidth, panelHeight, {
+      borderColor: themeColors.border,
+      cornerRadius: byOrientation(20, 24),
+      surfaceAlpha: 1,
     }),
   );
   const mascot = keep(
@@ -66,15 +75,14 @@ export function showIonDirectionQuestion(
   );
   keep(
     scene.add
-      .text(centerX, panelCenterY + byOrientation(-60, 0), options.ionSymbol, {
+      .text(centerX, byOrientation(panelCenterY - 60, panelCenterY - 80), options.ionSymbol, {
         fontFamily,
-        fontSize: '110px',
+        fontSize: byOrientation('110px', '140px'),
         fontStyle: 'bold',
         color: themeColors.primary,
         padding: { x: 24, y: 24 },
       })
-      .setOrigin(0.5)
-      .setShadow(0, 0, themeColors.primary, 14, true, true),
+      .setOrigin(0.5),
   );
 
   const isCation = classifyIon(options.charge) === 'cation';
@@ -103,9 +111,28 @@ export function showIonDirectionQuestion(
     });
   };
 
-  const { contentWidth, gap, primaryButtonHeight, wideGap } = portraitMetrics;
-  const portraitAnswerWidth = (contentWidth - gap) / 2;
-  const answersY = byOrientation(panelCenterY + 95, bottom - wideGap - primaryButtonHeight / 2);
+  const portraitAnswerWidth = (panelWidth - panelPadding * 2 - gap) / 2;
+  const answersY = byOrientation(
+    panelCenterY + 95,
+    portraitPanelBottom - panelPadding - primaryButtonHeight / 2,
+  );
+  if (isPortrait) {
+    keep(
+      scene.add
+        .text(
+          centerX,
+          answersY - primaryButtonHeight / 2 - wideGap - 14,
+          translate('question.prompt'),
+          {
+            fontFamily,
+            fontSize: `${portraitFontSizes.caption}px`,
+            fontStyle: '800',
+            color: themeColors.textMuted,
+          },
+        )
+        .setOrigin(0.5),
+    );
+  }
   const answerOffsetX = byOrientation(145, (portraitAnswerWidth + gap) / 2);
   const answerSizing = isPortrait
     ? {
@@ -117,13 +144,13 @@ export function showIonDirectionQuestion(
   const answerButtons: Button[] = [
     createButton(scene, centerX - answerOffsetX, answersY, {
       label: translate('question.loses'),
-      variant: 'primary',
+      variant: 'secondary',
       ...answerSizing,
       onClick: () => answer(true),
     }),
     createButton(scene, centerX + answerOffsetX, answersY, {
       label: translate('question.gains'),
-      variant: 'accent',
+      variant: 'secondary',
       ...answerSizing,
       onClick: () => answer(false),
     }),

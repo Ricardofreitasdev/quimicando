@@ -54,7 +54,7 @@ export function showConfirmDialog(scene: Phaser.Scene, options: ConfirmDialogOpt
   keep(
     createButton(scene, center.x, center.y + 20, {
       label: options.cancelLabel,
-      variant: 'success',
+      variant: 'accent',
       fontSize: portraitFontSizes.body,
       minWidth: panelWidth - 80,
       minHeight: portraitMetrics.touchTargetMinimum,

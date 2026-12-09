@@ -107,7 +107,7 @@ export function createPortraitActionRow(
   }
   return createButton(scene, (confirmLeft + right) / 2, options.positionY, {
     label: options.confirmButton.label,
-    variant: 'success',
+    variant: 'accent',
     fontSize: portraitFontSizes.emphasis,
     minWidth: right - confirmLeft,
     minHeight: primaryButtonHeight,

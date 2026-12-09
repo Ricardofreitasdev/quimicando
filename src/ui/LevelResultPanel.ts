@@ -100,7 +100,7 @@ function showLandscapeResultPanel(scene: Phaser.Scene, options: LevelResultPanel
     }),
     createButton(scene, centerX, buttonsY, {
       label: translate('result.retry'),
-      variant: 'primary',
+      variant: 'secondary',
       fontSize: 26,
       onClick: options.onRetry,
     }),
@@ -224,7 +224,7 @@ function showPortraitResultSheet(scene: Phaser.Scene, options: LevelResultPanelO
     }),
     createButton(scene, rowLeft + halfWidth * 1.5 + gap, secondaryRowY, {
       label: translate('result.retry'),
-      variant: 'primary',
+      variant: 'secondary',
       fontSize: portraitFontSizes.body,
       minWidth: halfWidth,
       minHeight: touchTargetMinimum,

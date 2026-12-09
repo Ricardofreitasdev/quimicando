@@ -400,14 +400,13 @@ export class AtomBuilderScene extends Phaser.Scene {
         fontFamily,
         fontSize: `${this.layout.missionFontSize}px`,
         fontStyle: 'bold',
-        color: themeColors.primary,
+        color: themeColors.textPrimary,
         align: 'center',
         wordWrap: { width: 620 },
         // Margem para o brilho não ser cortado em retângulo.
         padding: { x: 32, y: 32 },
       })
-      .setOrigin(0.5)
-      .setShadow(0, 0, themeColors.primary, 14, true, true);
+      .setOrigin(0.5);
 
     const soundButton = createButton(this, this.layout.soundButtonX, 40, {
       label: translate(soundService.isMuted() ? 'sound.off' : 'sound.on'),
@@ -571,19 +570,18 @@ export class AtomBuilderScene extends Phaser.Scene {
       return;
     }
 
-    createElementTile(this, centerX, top + 90, {
-      size: 92,
+    createElementTile(this, centerX, top + 84, {
+      size: 84,
       symbol: this.targetElement.symbol,
       atomicNumber: this.targetElement.atomicNumber,
       name: localize(this.targetElement.name),
       accentColor: themeColors.primary,
     });
-    const massNumberText = translate('level.massNumber', {
-      massNumber: this.level.targetMassNumber,
-    });
+    // Rótulo em legenda e valor em destaque, em linhas separadas: nada quebra.
+    const valueText = `A = ${this.level.targetMassNumber}`;
     if (this.isIon) {
       const ionKind = classifyIon(this.targetCharge) === 'cation' ? 'cation' : 'anion';
-      addLine(`A = ${this.level.targetMassNumber}`, top + 158, themeColors.highlight, 26);
+      addLine(valueText, top + 156, themeColors.highlight, 30);
       addLine(
         translate('level.ionCharge', {
           charge: formatCharge(this.targetCharge),
@@ -595,9 +593,10 @@ export class AtomBuilderScene extends Phaser.Scene {
       );
       return;
     }
-    addLine(massNumberText, top + 158, themeColors.highlight, 24);
+    addLine(translate('level.massNumberLabel'), top + 144, themeColors.textMuted, 18);
+    addLine(valueText, top + 174, themeColors.highlight, 30);
     if (showsFormulaHint) {
-      addLine(translate('level.massNumberHint'), top + 194, themeColors.textMuted, 20);
+      addLine(translate('level.massNumberHint'), top + 204, themeColors.textMuted, 18);
     }
   }
 
@@ -799,7 +798,7 @@ export class AtomBuilderScene extends Phaser.Scene {
       this.layout.confirmButton.y,
       {
         label: translate('level.confirm'),
-        variant: 'success',
+        variant: 'accent',
         fontSize: this.layout.isPortrait ? portraitFontSizes.emphasis : 34,
         minWidth: this.layout.confirmButton.minWidth,
         minHeight: this.layout.isPortrait ? portraitMetrics.primaryButtonHeight : 0,
@@ -907,7 +906,11 @@ export class AtomBuilderScene extends Phaser.Scene {
       elementLabel = translate('readout.unknownElement', { atomicNumber });
     }
 
-    this.readoutElementText.setText(elementLabel);
+    // Neutro enquanto monta; lima quando o elemento já é o do alvo.
+    const matchesTargetElement = atomicNumber === this.targetElement.atomicNumber;
+    this.readoutElementText
+      .setText(elementLabel)
+      .setColor(matchesTargetElement ? themeColors.success : themeColors.textPrimary);
     this.readoutValuesText.setText(
       translate('readout.values', {
         atomicNumber,

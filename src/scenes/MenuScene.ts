@@ -28,7 +28,8 @@ import { createTopBar, getTopBarBottom } from '../ui/TopBar';
 import { startCampaignLevel } from './campaignNavigation';
 
 const mascotPixelScale = 5;
-const mascotHitArea = { width: 35 * mascotPixelScale, height: 23 * mascotPixelScale };
+const portraitMascotPixelScale = 7;
+const borisHitAreaGrid = { width: 35, height: 23 };
 const portraitSecondaryButtonWidth = (portraitMetrics.contentWidth - portraitMetrics.gap * 2) / 3;
 
 /** Desafio, Fases e Álbum: em pé, três colunas iguais e altas. */
@@ -81,7 +82,12 @@ export class MenuScene extends Phaser.Scene {
         },
       ],
     });
-    this.createMascot(110, contentTop + 120);
+    // Bóris grande no centro, falando de baixo: é o anfitrião, não um enfeite.
+    this.createMascot(centerX, contentTop + 110, {
+      pixelScale: portraitMascotPixelScale,
+      bubblePlacement: 'below',
+      bubbleMaximumWidth: portraitMetrics.contentWidth - 40,
+    });
 
     const playButtonY =
       bottom - portraitMetrics.sideMargin - portraitMetrics.primaryButtonHeight / 2;
@@ -92,7 +98,7 @@ export class MenuScene extends Phaser.Scene {
     const dailyStatusY = secondaryRowY - 60 - portraitMetrics.wideGap;
     this.createDailyStatus(centerX, dailyStatusY);
 
-    const titleBlockCenterY = (contentTop + 260 + dailyStatusY) / 2;
+    const titleBlockCenterY = (contentTop + 400 + dailyStatusY) / 2;
     this.createTitle(centerX, titleBlockCenterY - 80);
     this.createSubtitle(centerX, titleBlockCenterY + 5);
     this.createProgressSummary(centerX, titleBlockCenterY + 70);
@@ -118,17 +124,27 @@ export class MenuScene extends Phaser.Scene {
   }
 
   /** Bóris: tocar nele troca o visual (liberado com estrelas). */
-  private createMascot(positionX: number, positionY: number): void {
-    this.mascot = new Mascot(this, positionX, positionY, {
-      pixelScale: mascotPixelScale,
-      bubbleMaximumWidth: byOrientation(420, 470),
-    });
+  private createMascot(
+    positionX: number,
+    positionY: number,
+    placement: {
+      readonly pixelScale: number;
+      readonly bubblePlacement: 'right' | 'below';
+      readonly bubbleMaximumWidth: number;
+    } = { pixelScale: mascotPixelScale, bubblePlacement: 'right', bubbleMaximumWidth: 420 },
+  ): void {
+    this.mascot = new Mascot(this, positionX, positionY, placement);
     this.mascot.say(
       `${translate('mascot.menuGreeting')} ${this.describeSkinHint(countTotalStars(saveService.loadProgress()))}`,
       'happy',
     );
     this.add
-      .zone(positionX, positionY, mascotHitArea.width, mascotHitArea.height)
+      .zone(
+        positionX,
+        positionY,
+        borisHitAreaGrid.width * placement.pixelScale,
+        borisHitAreaGrid.height * placement.pixelScale,
+      )
       .setInteractive({ useHandCursor: true })
       .on('pointerup', () => this.changeMascotSkin());
   }
@@ -254,7 +270,7 @@ export class MenuScene extends Phaser.Scene {
   private createLevelsButton(positionX: number, positionY: number): void {
     createButton(this, positionX, positionY, {
       label: translate('menu.levels'),
-      variant: 'primary',
+      variant: 'secondary',
       ...secondaryButtonSize(),
       onClick: () => this.scene.start(SceneKeys.LevelSelect),
     });
@@ -275,7 +291,7 @@ export class MenuScene extends Phaser.Scene {
   private createAlbumButton(positionX: number, positionY: number): void {
     createButton(this, positionX, positionY, {
       label: translate('menu.album'),
-      variant: 'primary',
+      variant: 'secondary',
       ...secondaryButtonSize(),
       onClick: () => this.scene.start(SceneKeys.Album),
     });

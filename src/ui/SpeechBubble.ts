@@ -2,29 +2,49 @@ import Phaser from 'phaser';
 import { fontFamily, portraitFontSizes, themeColors, toColorNumber } from '../config/theme';
 import { byOrientation } from './layout';
 
-const horizontalPadding = 16;
-const verticalPadding = 10;
+const horizontalPadding = 18;
+const verticalPadding = 12;
 const tailWidth = 14;
-const cornerRadius = 14;
+const cornerRadius = 16;
 
-/** Balão de fala com "rabinho" à esquerda, apontando para quem fala. */
+/** De que lado fica quem fala: à esquerda (padrão) ou em cima (balão centralizado). */
+export type SpeechBubbleTailSide = 'left' | 'top';
+
+/** Balão de fala com "rabinho" apontando para quem fala. */
 export class SpeechBubble extends Phaser.GameObjects.Container {
   private readonly bubbleGraphics: Phaser.GameObjects.Graphics;
   private readonly messageText: Phaser.GameObjects.Text;
+  private readonly tailSide: SpeechBubbleTailSide;
 
-  constructor(scene: Phaser.Scene, positionX: number, positionY: number, maximumWidth: number) {
+  constructor(
+    scene: Phaser.Scene,
+    positionX: number,
+    positionY: number,
+    maximumWidth: number,
+    tailSide: SpeechBubbleTailSide = 'left',
+  ) {
     super(scene, positionX, positionY);
+    this.tailSide = tailSide;
     this.bubbleGraphics = scene.add.graphics();
+    const isTailOnTop = tailSide === 'top';
     this.messageText = scene.add
-      .text(tailWidth + horizontalPadding, 0, '', {
-        fontFamily,
-        fontSize: `${byOrientation(20, portraitFontSizes.body)}px`,
-        fontStyle: '700',
-        color: themeColors.textPrimary,
-        wordWrap: { width: maximumWidth - tailWidth - horizontalPadding * 2 },
-        lineSpacing: 2,
-      })
-      .setOrigin(0, 0.5);
+      .text(
+        isTailOnTop ? 0 : tailWidth + horizontalPadding,
+        isTailOnTop ? tailWidth + verticalPadding : 0,
+        '',
+        {
+          fontFamily,
+          fontSize: `${byOrientation(20, portraitFontSizes.body)}px`,
+          fontStyle: '700',
+          color: themeColors.textPrimary,
+          align: isTailOnTop ? 'center' : 'left',
+          wordWrap: {
+            width: maximumWidth - (isTailOnTop ? 0 : tailWidth) - horizontalPadding * 2,
+          },
+          lineSpacing: byOrientation(2, 6),
+        },
+      )
+      .setOrigin(isTailOnTop ? 0.5 : 0, isTailOnTop ? 0 : 0.5);
     this.add([this.bubbleGraphics, this.messageText]);
     this.setVisible(false);
   }
@@ -43,16 +63,34 @@ export class SpeechBubble extends Phaser.GameObjects.Container {
   private redraw(accentColor: string): void {
     const width = this.messageText.width + horizontalPadding * 2;
     const height = this.messageText.height + verticalPadding * 2;
+    if (this.tailSide === 'top') {
+      this.redrawWithTailOnTop(accentColor, width, height);
+      return;
+    }
     const left = tailWidth;
     const top = -height / 2;
 
     this.bubbleGraphics.clear();
-    this.bubbleGraphics.fillStyle(toColorNumber(themeColors.surface), 0.95);
+    this.bubbleGraphics.fillStyle(toColorNumber(themeColors.surface), 1);
     this.bubbleGraphics.fillRoundedRect(left, top, width, height, cornerRadius);
     this.bubbleGraphics.fillTriangle(0, 0, left + 1, -9, left + 1, 9);
     this.bubbleGraphics.lineStyle(2, toColorNumber(accentColor), 1);
     this.bubbleGraphics.strokeRoundedRect(left, top, width, height, cornerRadius);
     this.bubbleGraphics.lineBetween(0, 0, left, -9);
     this.bubbleGraphics.lineBetween(0, 0, left, 9);
+  }
+
+  /** Balão centralizado embaixo de quem fala, com o rabinho para cima. */
+  private redrawWithTailOnTop(accentColor: string, width: number, height: number): void {
+    const left = -width / 2;
+    const top = tailWidth;
+    this.bubbleGraphics.clear();
+    this.bubbleGraphics.fillStyle(toColorNumber(themeColors.surface), 1);
+    this.bubbleGraphics.fillRoundedRect(left, top, width, height, cornerRadius);
+    this.bubbleGraphics.fillTriangle(0, 0, -10, top + 1, 10, top + 1);
+    this.bubbleGraphics.lineStyle(2, toColorNumber(accentColor), 1);
+    this.bubbleGraphics.strokeRoundedRect(left, top, width, height, cornerRadius);
+    this.bubbleGraphics.lineBetween(0, 0, -10, top);
+    this.bubbleGraphics.lineBetween(0, 0, 10, top);
   }
 }
