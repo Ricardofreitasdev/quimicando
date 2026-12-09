@@ -14,6 +14,9 @@ export const gameConfig: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
   parent: 'game',
   backgroundColor: themeColors.background,
+  // O som é todo do SynthesizedSoundService. Sem isto o Phaser cria um segundo
+  // AudioContext, que no iPhone disputa a sessão de áudio com o nosso.
+  audio: { noAudio: true },
   scale: {
     mode: Phaser.Scale.EXPAND,
     autoCenter: Phaser.Scale.CENTER_BOTH,

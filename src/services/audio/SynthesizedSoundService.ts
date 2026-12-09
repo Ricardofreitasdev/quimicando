@@ -21,6 +21,7 @@ const baseFrequency = 392;
  */
 export class SynthesizedSoundService implements SoundService {
   private audioContext?: AudioContext;
+  private silentAudioElement?: HTMLAudioElement;
   private muted: boolean;
 
   constructor(initiallyMuted: boolean) {
@@ -31,39 +32,36 @@ export class SynthesizedSoundService implements SoundService {
   /**
    * iPhone: o áudio só destrava dentro do próprio evento de toque do navegador, e o
    * Phaser processa o toque depois, no loop do jogo. Por isso destravamos aqui, no
-   * evento nativo, tocando um buffer mudo. O tipo de sessão "playback" faz o som
-   * tocar mesmo com a chave de silencioso do iPhone ligada (iOS 17+).
+   * evento nativo, tocando um buffer mudo. Os ouvintes ficam ativos: o Safari pode
+   * suspender ou interromper o áudio de novo (ligação, troca de aba, bloqueio de tela)
+   * e o próximo toque o retoma.
    */
   private unlockOnFirstTouch(): void {
     if (typeof window === 'undefined') {
       return;
     }
-    const audioSession = (navigator as Navigator & { audioSession?: { type: string } })
-      .audioSession;
-    if (audioSession !== undefined) {
-      audioSession.type = 'playback';
-    }
-    const unlockEvents = ['touchend', 'pointerdown', 'keydown'] as const;
+    const unlockEvents = ['touchend', 'pointerup', 'click', 'keydown'] as const;
     const unlock = (): void => {
+      requestPlaybackAudioSession();
+      this.silentAudioElement ??= createSilentAudioElement();
+      void this.silentAudioElement?.play().catch(() => undefined);
       const audioContext = this.getAudioContext();
-      if (audioContext === undefined) {
+      if (audioContext === undefined || audioContext.state === 'running') {
         return;
       }
       const silentSource = audioContext.createBufferSource();
       silentSource.buffer = audioContext.createBuffer(1, 1, 22050);
       silentSource.connect(audioContext.destination);
       silentSource.start(0);
-      void audioContext.resume().then(() => {
-        if (audioContext.state === 'running') {
-          for (const eventName of unlockEvents) {
-            window.removeEventListener(eventName, unlock, true);
-          }
-        }
-      });
     };
     for (const eventName of unlockEvents) {
-      window.addEventListener(eventName, unlock, true);
+      window.addEventListener(eventName, unlock, { capture: true, passive: true });
     }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        this.silentAudioElement?.pause();
+      }
+    });
   }
 
   playParticleAdded(particleCount: number): void {
@@ -159,7 +157,8 @@ export class SynthesizedSoundService implements SoundService {
       }
       this.audioContext = new AudioContextConstructor();
     }
-    if (this.audioContext.state === 'suspended') {
+    // O Safari também usa o estado "interrupted", que precisa ser retomado.
+    if (this.audioContext.state !== 'running') {
       void this.audioContext.resume();
     }
     return this.audioContext;
@@ -170,4 +169,61 @@ function pentatonicFrequency(stepIndex: number): number {
   const octave = Math.floor(stepIndex / pentatonicSemitones.length) % 3;
   const semitone = pentatonicSemitones[stepIndex % pentatonicSemitones.length] ?? 0;
   return baseFrequency * Math.pow(2, (octave * 12 + semitone) / 12);
+}
+
+/**
+ * iOS 17+: o tipo "playback" faz o som tocar mesmo com a chave de silencioso ligada.
+ */
+function requestPlaybackAudioSession(): void {
+  const audioSession = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (audioSession !== undefined && audioSession.type !== 'playback') {
+    audioSession.type = 'playback';
+  }
+}
+
+/**
+ * iOS antigo: Web Audio obedece a chave de silencioso, mas um elemento <audio> tocando
+ * muda a sessão para "playback" e leva o Web Audio junto. Tocamos um silêncio em laço.
+ */
+function createSilentAudioElement(): HTMLAudioElement | undefined {
+  if (typeof Audio === 'undefined') {
+    return undefined;
+  }
+  const silentAudioElement = new Audio(createSilentWavUrl());
+  silentAudioElement.loop = true;
+  silentAudioElement.setAttribute('playsinline', '');
+  silentAudioElement.setAttribute('x-webkit-airplay', 'deny');
+  silentAudioElement.disableRemotePlayback = true;
+  return silentAudioElement;
+}
+
+/** WAV mono de 8 bits com meio segundo de silêncio, montado na hora. */
+function createSilentWavUrl(): string {
+  const sampleRate = 8000;
+  const sampleCount = sampleRate / 2;
+  const headerSize = 44;
+  const wavBytes = new DataView(new ArrayBuffer(headerSize + sampleCount));
+  const writeText = (offset: number, text: string): void => {
+    [...text].forEach((character, index) => {
+      wavBytes.setUint8(offset + index, character.charCodeAt(0));
+    });
+  };
+  writeText(0, 'RIFF');
+  wavBytes.setUint32(4, headerSize - 8 + sampleCount, true);
+  writeText(8, 'WAVE');
+  writeText(12, 'fmt ');
+  wavBytes.setUint32(16, 16, true);
+  wavBytes.setUint16(20, 1, true);
+  wavBytes.setUint16(22, 1, true);
+  wavBytes.setUint32(24, sampleRate, true);
+  wavBytes.setUint32(28, sampleRate, true);
+  wavBytes.setUint16(32, 1, true);
+  wavBytes.setUint16(34, 8, true);
+  writeText(36, 'data');
+  wavBytes.setUint32(40, sampleCount, true);
+  const silentSampleValue = 128;
+  for (let sampleIndex = 0; sampleIndex < sampleCount; sampleIndex += 1) {
+    wavBytes.setUint8(headerSize + sampleIndex, silentSampleValue);
+  }
+  return URL.createObjectURL(new Blob([wavBytes.buffer], { type: 'audio/wav' }));
 }
