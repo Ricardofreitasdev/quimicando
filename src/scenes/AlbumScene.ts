@@ -1,5 +1,12 @@
 import Phaser from 'phaser';
-import { byOrientation, getDesignCenter, getDesignSize, isPortraitLayout } from '../ui/layout';
+import {
+  byOrientation,
+  getDesignCenter,
+  getDesignSize,
+  getVisibleBounds,
+  isPortraitLayout,
+} from '../ui/layout';
+import { createPanel } from '../ui/Panel';
 import { createTopBar, getTopBarBottom } from '../ui/TopBar';
 import { elementDefinitions } from '../content/contentRepository';
 import { SceneKeys } from '../config/sceneKeys';
@@ -39,6 +46,8 @@ function getGridTopY(): number {
 
 export class AlbumScene extends Phaser.Scene {
   private detailText?: Phaser.GameObjects.Text;
+  /** Em pé: nome do elemento em destaque, acima da curiosidade. */
+  private detailTitleText?: Phaser.GameObjects.Text;
 
   constructor() {
     super(SceneKeys.Album);
@@ -78,15 +87,19 @@ export class AlbumScene extends Phaser.Scene {
     const detailTopY = isPortrait
       ? this.createPortraitProgress(gridBottomY + 32, discoveredSymbols)
       : 600;
-    this.detailText = this.add
-      .text(centerX, detailTopY, translate('album.selectHint'), {
-        fontFamily,
-        fontSize: `${byOrientation(24, portraitFontSizes.body)}px`,
-        color: themeColors.textMuted,
-        align: 'center',
-        wordWrap: { width: byOrientation(1000, portraitMetrics.contentWidth) },
-      })
-      .setOrigin(0.5, byOrientation(0.5, 0));
+    if (isPortrait) {
+      this.createPortraitDetailCard(detailTopY, discoveredSymbols);
+    } else {
+      this.detailText = this.add
+        .text(centerX, detailTopY, translate('album.selectHint'), {
+          fontFamily,
+          fontSize: '24px',
+          color: themeColors.textMuted,
+          align: 'center',
+          wordWrap: { width: 1000 },
+        })
+        .setOrigin(0.5);
+    }
 
     if (!isPortrait) {
       createButton(this, 100, 45, {
@@ -95,6 +108,53 @@ export class AlbumScene extends Phaser.Scene {
         fontSize: 22,
         onClick: () => this.scene.start(SceneKeys.Menu),
       });
+    }
+  }
+
+  /**
+   * Em pé, a metade de baixo vira um cartão de curiosidade: começa com o último
+   * elemento descoberto e troca ao tocar em outra peça.
+   */
+  private createPortraitDetailCard(topY: number, discoveredSymbols: ReadonlySet<string>): void {
+    const { contentWidth } = portraitMetrics;
+    const centerX = getDesignCenter().x;
+    const bottomY = getVisibleBounds().bottom - portraitMetrics.wideGap;
+    const cardHeight = Math.max(200, bottomY - topY);
+    createPanel(this, centerX, topY + cardHeight / 2, contentWidth, cardHeight, {
+      cornerRadius: 24,
+      surfaceAlpha: 1,
+    });
+    this.add
+      .text(centerX, bottomY - 36, translate('album.selectHint'), {
+        fontFamily,
+        fontSize: `${portraitFontSizes.caption}px`,
+        color: themeColors.textMuted,
+        align: 'center',
+        wordWrap: { width: contentWidth - 48 },
+      })
+      .setOrigin(0.5);
+    this.detailTitleText = this.add
+      .text(centerX - contentWidth / 2 + 32, topY + 32, '', {
+        fontFamily,
+        fontSize: `${portraitFontSizes.emphasis}px`,
+        fontStyle: '800',
+        color: themeColors.primary,
+      })
+      .setOrigin(0, 0);
+    this.detailText = this.add
+      .text(centerX - contentWidth / 2 + 32, topY + 92, '', {
+        fontFamily,
+        fontSize: `${portraitFontSizes.body}px`,
+        color: themeColors.textPrimary,
+        lineSpacing: 6,
+        wordWrap: { width: contentWidth - 64 },
+      })
+      .setOrigin(0, 0);
+    const lastDiscovered = [...elementDefinitions]
+      .filter((element) => discoveredSymbols.has(element.symbol))
+      .sort((first, second) => second.atomicNumber - first.atomicNumber)[0];
+    if (lastDiscovered !== undefined) {
+      this.showElementDetail(lastDiscovered, true);
     }
   }
 
@@ -205,10 +265,16 @@ export class AlbumScene extends Phaser.Scene {
 
   private showElementDetail(element: ElementDefinition, isDiscovered: boolean): void {
     if (!isDiscovered) {
+      this.detailTitleText?.setText('?');
       this.detailText?.setText(translate('album.locked')).setColor(themeColors.textMuted);
       return;
     }
     const title = `${localize(element.name)} (${element.symbol})`;
+    if (this.detailTitleText !== undefined) {
+      this.detailTitleText.setText(title);
+      this.detailText?.setText(localize(element.curiosity)).setColor(themeColors.textPrimary);
+      return;
+    }
     this.detailText
       ?.setText(`${title}\n${localize(element.curiosity)}`)
       .setColor(themeColors.textPrimary);

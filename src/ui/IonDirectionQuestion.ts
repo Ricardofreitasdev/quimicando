@@ -58,7 +58,7 @@ export function showIonDirectionQuestion(
   };
 
   const showSceneMascots = hideSceneMascots(scene);
-  keep(addScreenBackdrop(scene, 0x05070f, 0.98));
+  keep(addScreenBackdrop(scene, 0x05070f, 1));
   keep(
     createPanel(scene, centerX, panelCenterY, panelWidth, panelHeight, {
       borderColor: themeColors.border,
