@@ -187,8 +187,8 @@ function createPortraitLayout(showsLiveReadout: boolean): AtomBuilderLayout {
     dispenserPanel: {
       x: designWidth / 2,
       y: dispenserY + (portraitDispenserExtent.below - portraitDispenserExtent.above) / 2,
-      width: contentWidth + gap,
-      height: portraitDispenserExtent.above + portraitDispenserExtent.below + gap,
+      width: contentWidth,
+      height: portraitDispenserExtent.above + portraitDispenserExtent.below,
     },
     dragHint: { x: 0, y: 0 },
     dispensers: {
@@ -489,6 +489,7 @@ export class AtomBuilderScene extends Phaser.Scene {
     }
     createElementTile(this, this.layout.targetPanel.x, this.targetY(172), {
       size: 110,
+      appearance: 'filled',
       symbol: this.targetElement.symbol,
       atomicNumber: this.targetElement.atomicNumber,
       name: localize(this.targetElement.name),
@@ -606,6 +607,7 @@ export class AtomBuilderScene extends Phaser.Scene {
   private createIonTileTarget(showsFormulaHint: boolean): void {
     createElementTile(this, this.layout.targetPanel.x, this.targetY(162), {
       size: 96,
+      appearance: 'filled',
       symbol: this.targetElement.symbol,
       atomicNumber: this.targetElement.atomicNumber,
       name: localize(this.targetElement.name),

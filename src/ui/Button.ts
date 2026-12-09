@@ -65,8 +65,6 @@ const verticalPadding = 12;
 const edgeDepth = 6;
 const borderWidth = 2;
 const cornerRadius = 16;
-const chevronWidth = 9;
-const chevronGap = 10;
 /** 96 de design viram cerca de 44 a 48 pt num celular em pé: o mínimo para o dedo. */
 export const defaultMinimumTouchSize = 96;
 
@@ -80,6 +78,10 @@ export class Button extends Phaser.GameObjects.Container {
   private readonly minHeight: number;
   private readonly minimumTouchSize: number;
   private readonly hasBackChevron: boolean;
+  /** A seta acompanha o tamanho da letra, como se fosse um glifo da Nunito. */
+  private readonly chevronWidth: number;
+  private readonly chevronGap: number;
+  private readonly chevronStroke: number;
   /** Só conta o clique se o toque começou neste botão (soltar um arrasto aqui não clica). */
   private isPressed = false;
 
@@ -90,6 +92,10 @@ export class Button extends Phaser.GameObjects.Container {
     this.minHeight = options.minHeight ?? 0;
     this.minimumTouchSize = options.minimumTouchSize ?? defaultMinimumTouchSize;
     this.hasBackChevron = options.hasBackChevron === true;
+    const labelFontSize = options.fontSize ?? defaultFontSize;
+    this.chevronWidth = Math.round(labelFontSize * 0.28);
+    this.chevronGap = Math.round(labelFontSize * 0.28);
+    this.chevronStroke = Math.max(3, Math.round(labelFontSize * 0.11));
 
     this.faceGraphics = scene.add.graphics();
     this.labelText = scene.add
@@ -133,7 +139,7 @@ export class Button extends Phaser.GameObjects.Container {
   }
 
   private redraw(isPressed: boolean): void {
-    const chevronSpace = this.hasBackChevron ? chevronWidth + chevronGap : 0;
+    const chevronSpace = this.hasBackChevron ? this.chevronWidth + this.chevronGap : 0;
     const width = Math.max(
       this.labelText.width + chevronSpace + horizontalPadding * 2,
       this.minWidth,
@@ -160,21 +166,32 @@ export class Button extends Phaser.GameObjects.Container {
 
     this.labelText.setPosition(chevronSpace / 2, pressOffset);
     if (this.hasBackChevron) {
-      const chevronHeight = this.labelText.height * 0.42;
-      const chevronRight = chevronSpace / 2 - this.labelText.width / 2 - chevronGap;
-      this.faceGraphics
-        .lineStyle(4, toColorNumber(this.style.textColor), 1)
-        .beginPath()
-        .moveTo(chevronRight, pressOffset - chevronHeight / 2)
-        .lineTo(chevronRight - chevronWidth, pressOffset)
-        .lineTo(chevronRight, pressOffset + chevronHeight / 2)
-        .strokePath();
+      this.drawBackChevron(
+        chevronSpace / 2 - this.labelText.width / 2 - this.chevronGap,
+        pressOffset,
+      );
     }
     this.hitZone.setSize(
       Math.max(width, this.minimumTouchSize),
       Math.max(height + edgeDepth, this.minimumTouchSize),
     );
     this.setSize(width, height + edgeDepth);
+  }
+
+  /** Seta "voltar" com pontas arredondadas, terminando em rightX. */
+  private drawBackChevron(rightX: number, centerY: number): void {
+    const halfHeight = this.chevronWidth * 0.9;
+    const tipX = rightX - this.chevronWidth;
+    const color = toColorNumber(this.style.textColor);
+    const radius = this.chevronStroke / 2;
+    this.faceGraphics
+      .lineStyle(this.chevronStroke, color, 1)
+      .lineBetween(rightX, centerY - halfHeight, tipX, centerY)
+      .lineBetween(tipX, centerY, rightX, centerY + halfHeight)
+      .fillStyle(color, 1)
+      .fillCircle(rightX, centerY - halfHeight, radius)
+      .fillCircle(tipX, centerY, radius)
+      .fillCircle(rightX, centerY + halfHeight, radius);
   }
 }
 

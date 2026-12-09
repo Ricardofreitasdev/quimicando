@@ -33,6 +33,7 @@ const landscapeGridTopY = 200;
 const landscapeTileSize = 84;
 const periodCount = 4;
 const progressBarHeight = 16;
+const maximumDetailTileSize = 150;
 const landscapeProgressBarWidth = 420;
 /** Em pé, as peças ocupam a largura toda e o número atômico fica legível. */
 const portraitTileSize = Math.floor(
@@ -49,12 +50,22 @@ export class AlbumScene extends Phaser.Scene {
   private detailText?: Phaser.GameObjects.Text;
   /** Em pé: nome do elemento em destaque, acima da curiosidade. */
   private detailTitleText?: Phaser.GameObjects.Text;
+  private detailCard?: {
+    readonly centerX: number;
+    readonly topY: number;
+    readonly tileSize: number;
+  };
+  private detailTile?: Phaser.GameObjects.Container;
 
   constructor() {
     super(SceneKeys.Album);
   }
 
   create(): void {
+    // A cena é reaproveitada ao voltar: limpa o que apontava para a visita anterior.
+    this.detailCard = undefined;
+    this.detailTile = undefined;
+    this.detailTitleText = undefined;
     drawSceneBackground(this);
     const centerX = getDesignCenter().x;
     const discoveredSymbols = new Set(saveService.loadProgress().discoveredElementSymbols);
@@ -120,8 +131,8 @@ export class AlbumScene extends Phaser.Scene {
   }
 
   /**
-   * Em pé, a metade de baixo vira um cartão de curiosidade: começa com o último
-   * elemento descoberto e troca ao tocar em outra peça.
+   * Em pé, a metade de baixo vira uma carta de coleção: peça grande, nome e
+   * curiosidade. Começa com o último elemento descoberto e troca ao tocar.
    */
   private createPortraitDetailCard(topY: number, discoveredSymbols: ReadonlySet<string>): void {
     const { contentWidth } = portraitMetrics;
@@ -132,38 +143,54 @@ export class AlbumScene extends Phaser.Scene {
       cornerRadius: 24,
       surfaceAlpha: 1,
     });
-    this.add
-      .text(centerX, bottomY - 36, translate('album.selectHint'), {
-        fontFamily,
-        fontSize: `${portraitFontSizes.caption}px`,
-        color: themeColors.textMuted,
-        align: 'center',
-        wordWrap: { width: contentWidth - 48 },
-      })
-      .setOrigin(0.5);
+    // Telas baixas (iPhone SE): a peça encolhe para a curiosidade caber.
+    const tileSize = Phaser.Math.Clamp(cardHeight - 320, 80, maximumDetailTileSize);
+    this.detailCard = { centerX, topY, tileSize };
     this.detailTitleText = this.add
-      .text(centerX - contentWidth / 2 + 32, topY + 32, '', {
+      .text(centerX, topY + 40 + tileSize + 44, '', {
         fontFamily,
-        fontSize: `${portraitFontSizes.emphasis}px`,
+        fontSize: `${portraitFontSizes.title}px`,
         fontStyle: '800',
         color: themeColors.primary,
       })
-      .setOrigin(0, 0);
+      .setOrigin(0.5);
     this.detailText = this.add
-      .text(centerX - contentWidth / 2 + 32, topY + 92, '', {
+      .text(centerX, topY + 40 + tileSize + 96, translate('album.selectHint'), {
         fontFamily,
         fontSize: `${portraitFontSizes.body}px`,
-        color: themeColors.textPrimary,
+        color: themeColors.textMuted,
+        align: 'center',
         lineSpacing: 6,
-        wordWrap: { width: contentWidth - 64 },
+        wordWrap: { width: contentWidth - 96 },
       })
-      .setOrigin(0, 0);
+      .setOrigin(0.5, 0);
     const lastDiscovered = [...elementDefinitions]
       .filter((element) => discoveredSymbols.has(element.symbol))
       .sort((first, second) => second.atomicNumber - first.atomicNumber)[0];
     if (lastDiscovered !== undefined) {
       this.showElementDetail(lastDiscovered, true);
     }
+  }
+
+  /** Peça grande no alto da carta (em pé), trocada a cada toque. */
+  private showDetailTile(element: ElementDefinition, isDiscovered: boolean): void {
+    if (this.detailCard === undefined) {
+      return;
+    }
+    this.detailTile?.destroy();
+    this.detailTile = createElementTile(
+      this,
+      this.detailCard.centerX,
+      this.detailCard.topY + 40 + this.detailCard.tileSize / 2,
+      {
+        size: this.detailCard.tileSize,
+        symbol: isDiscovered ? element.symbol : '?',
+        atomicNumber: element.atomicNumber,
+        accentColor: themeColors.primary,
+        isDimmed: !isDiscovered,
+        appearance: 'filled',
+      },
+    );
   }
 
   /**
@@ -281,14 +308,15 @@ export class AlbumScene extends Phaser.Scene {
   }
 
   private showElementDetail(element: ElementDefinition, isDiscovered: boolean): void {
+    this.showDetailTile(element, isDiscovered);
     if (!isDiscovered) {
-      this.detailTitleText?.setText('?');
+      this.detailTitleText?.setText('');
       this.detailText?.setText(translate('album.locked')).setColor(themeColors.textMuted);
       return;
     }
     const title = `${localize(element.name)} (${element.symbol})`;
     if (this.detailTitleText !== undefined) {
-      this.detailTitleText.setText(title);
+      this.detailTitleText.setText(localize(element.name));
       this.detailText?.setText(localize(element.curiosity)).setColor(themeColors.textPrimary);
       return;
     }

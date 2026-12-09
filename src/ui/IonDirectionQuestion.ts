@@ -27,7 +27,8 @@ type QuestionObject = Phaser.GameObjects.GameObject & Phaser.GameObjects.Compone
 
 const overlayDepth = 300;
 const closeDelayMilliseconds = 1300;
-const portraitQuestionPanelHeight = 440;
+/** Rótulo e respostas: 24 + 24 + 24 + 112 + 24. */
+const portraitQuestionPanelHeight = 216;
 
 /**
  * Antes de montar o íon, o jogador decide: o átomo perde ou ganha elétrons?
@@ -40,14 +41,13 @@ export function showIonDirectionQuestion(
   const centerX = getDesignCenter().x;
   const isPortrait = isPortraitLayout();
   const { top, bottom } = getVisibleBounds();
-  // Em pé: um cartão só, do Bóris até a base, com o íon em cima e as respostas
-  // dentro dele, perto do polegar.
+  // Em pé: o íon é o herói no meio da tela; o cartão na base só tem a
+  // pergunta e as respostas, perto do polegar.
   const { contentWidth, gap, primaryButtonHeight, wideGap } = portraitMetrics;
-  // Cartão do tamanho do conteúdo, encostado na base (o polegar alcança).
   const portraitPanelBottom = bottom - wideGap;
   const portraitPanelTop = portraitPanelBottom - portraitQuestionPanelHeight;
   const panelCenterY = byOrientation(345, (portraitPanelTop + portraitPanelBottom) / 2);
-  const panelHeight = byOrientation(330, portraitPanelBottom - portraitPanelTop);
+  const panelHeight = byOrientation(350, portraitPanelBottom - portraitPanelTop);
   const panelWidth = byOrientation(620, contentWidth);
   const panelPadding = 24;
   const questionObjects: QuestionObject[] = [];
@@ -76,17 +76,30 @@ export function showIonDirectionQuestion(
     translate('question.direction', { element: options.elementName, ion: options.ionSymbol }),
     'curious',
   );
+  const portraitHeroY = (top + 150 + portraitPanelTop) / 2 - 40;
   keep(
     scene.add
-      .text(centerX, byOrientation(panelCenterY - 70, portraitPanelTop + 130), options.ionSymbol, {
+      .text(centerX, byOrientation(panelCenterY - 80, portraitHeroY), options.ionSymbol, {
         fontFamily,
-        fontSize: byOrientation('110px', '140px'),
+        fontSize: byOrientation('110px', '200px'),
         fontStyle: 'bold',
         color: themeColors.primary,
         padding: { x: 24, y: 24 },
       })
       .setOrigin(0.5),
   );
+  if (isPortrait) {
+    keep(
+      scene.add
+        .text(centerX, portraitHeroY + 140, options.elementName, {
+          fontFamily,
+          fontSize: `${portraitFontSizes.body}px`,
+          fontStyle: '700',
+          color: themeColors.textSecondary,
+        })
+        .setOrigin(0.5),
+    );
+  }
 
   const isCation = classifyIon(options.charge) === 'cation';
   let isAnswered = false;
@@ -125,7 +138,7 @@ export function showIonDirectionQuestion(
       scene.add
         .text(
           centerX,
-          answersY - byOrientation(48, primaryButtonHeight / 2 + wideGap + 14),
+          answersY - byOrientation(62, primaryButtonHeight / 2 + 36),
           translate('question.prompt'),
           {
             fontFamily,
