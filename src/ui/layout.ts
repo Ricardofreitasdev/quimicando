@@ -135,7 +135,22 @@ const layoutCheckDelayMilliseconds = 200;
 /** Mudanças menores que isso (em unidades de design) não refazem a tela. */
 const designHeightChangeTolerance = 80;
 
+/** Mesma regra do aviso "gire o celular" no CSS do index.html. */
+const phoneLandscapeQuery =
+  '(pointer: coarse) and (orientation: landscape) and (max-height: 500px)';
+
+/**
+ * Celular deitado mostra só o aviso para girar: o jogo fica como está, e a montagem
+ * não se perde ao voltar para em pé.
+ */
+function isPhoneTurnedSideways(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia(phoneLandscapeQuery).matches;
+}
+
 function hasLayoutChanged(previousLayout: ActiveLayout, nextLayout: ActiveLayout): boolean {
+  if (isPhoneTurnedSideways()) {
+    return false;
+  }
   return (
     previousLayout.orientation !== nextLayout.orientation ||
     previousLayout.renderScale !== nextLayout.renderScale ||

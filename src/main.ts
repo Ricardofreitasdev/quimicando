@@ -23,11 +23,22 @@ function markEmbeddedPage(): void {
   }
 }
 
+/** A tela de carregamento em HTML some com um fade quando o jogo está pronto. */
+function hideSplash(): void {
+  const splash = document.getElementById('splash');
+  if (splash === null) {
+    return;
+  }
+  splash.classList.add('is-hidden');
+  window.setTimeout(() => splash.remove(), 400);
+}
+
 markEmbeddedPage();
 await loadGameFonts();
 renderTextAtResolution(getRenderScale());
 const game = new Phaser.Game(gameConfig);
 watchOrientationChanges(game);
+game.events.once(Phaser.Core.Events.READY, hideSplash);
 
 // Só em desenvolvimento: abrir cenas direto pelo console para conferir layouts.
 if (import.meta.env.DEV) {

@@ -110,10 +110,97 @@
         margin: 0.25rem 0 0;
         color: #b9c4dc;
       }
+      /* Tela de carregamento: aparece antes do jogo e some quando o menu abre. */
+      #game {
+        position: relative;
+      }
+      .splash {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        background: radial-gradient(circle at 50% 40%, #16103a 0%, #0b0f1f 70%);
+        transition: opacity 0.35s ease;
+        z-index: 2;
+      }
+      .splash.is-hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .splash img {
+        width: min(34vw, 160px);
+        image-rendering: pixelated;
+        animation: splash-bob 1.2s ease-in-out infinite;
+      }
+      .splash p {
+        margin: 0;
+        color: #00f0ff;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-shadow: 0 0 12px rgba(0, 240, 255, 0.6);
+      }
+      @keyframes splash-bob {
+        50% {
+          transform: translateY(-8px);
+        }
+      }
+      /* Celular deitado (tela baixa e de toque): o jogo é pensado em pé. */
+      .rotate-hint {
+        display: none;
+      }
+      @media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+        .rotate-hint {
+          position: fixed;
+          inset: 0;
+          z-index: 10;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 16px;
+          padding: 24px;
+          text-align: center;
+          background: #0b0f1f;
+        }
+        .rotate-hint img {
+          width: 96px;
+          image-rendering: pixelated;
+          animation: rotate-hint-turn 1.8s ease-in-out infinite;
+        }
+        .rotate-hint p {
+          margin: 0;
+          max-width: 420px;
+          font-size: 1.2rem;
+          font-weight: 800;
+          color: #e8f1ff;
+        }
+        @keyframes rotate-hint-turn {
+          0%,
+          30% {
+            transform: rotate(0deg);
+          }
+          60%,
+          100% {
+            transform: rotate(-90deg);
+          }
+        }
+      }
     </style>
   </head>
   <body>
-    <div id="game" aria-label="Jogo Quimicando"></div>
+    <div id="game" aria-label="Jogo Quimicando">
+      <div class="splash" id="splash">
+        <img src="/favicon.svg" alt="" />
+        <p>Carregando…</p>
+      </div>
+    </div>
+    <div class="rotate-hint" role="alert">
+      <img src="/favicon.svg" alt="" />
+      <p>Gire o celular e jogue em pé: o Quimicando foi feito para a mão.</p>
+    </div>
 
     <main class="about">
       <h1>Quimicando: aprenda química jogando</h1>
