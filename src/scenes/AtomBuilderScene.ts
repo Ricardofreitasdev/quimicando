@@ -111,7 +111,7 @@ const landscapeLayout: AtomBuilderLayout = {
   isPortrait: false,
   soundButtonX: 975,
   helpButtonX: 1095,
-  menuButtonX: 1200,
+  menuButtonX: 90,
   mission: { x: 640, y: 40 },
   missionFontSize: 34,
   mascot: { x: 425, y: 118 },
@@ -217,6 +217,9 @@ const notationOpeningKeys = [
 ] as const;
 /** Tempo para ler a introdução antes de o tutorial passo a passo começar a falar. */
 const introReadingMilliseconds = 2600;
+
+/** Posição da fase, à direita do Voltar (deitado). */
+const landscapeStageLabelX = 172;
 
 export class AtomBuilderScene extends Phaser.Scene {
   private levelIndex = 0;
@@ -389,12 +392,14 @@ export class AtomBuilderScene extends Phaser.Scene {
   }
 
   private createHeader(): void {
-    this.add.text(30, 22, this.describeHeaderTitle(), {
-      fontFamily,
-      fontSize: '22px',
-      fontStyle: 'bold',
-      color: this.isDailyChallenge ? themeColors.accent : themeColors.textMuted,
-    });
+    this.add
+      .text(landscapeStageLabelX, 40, this.describeHeaderTitle(), {
+        fontFamily,
+        fontSize: '18px',
+        fontStyle: 'bold',
+        color: this.isDailyChallenge ? themeColors.accent : themeColors.textMuted,
+      })
+      .setOrigin(0, 0.5);
 
     this.add
       .text(this.layout.mission.x, this.layout.mission.y, this.describeMission(), {
@@ -424,9 +429,11 @@ export class AtomBuilderScene extends Phaser.Scene {
       fontSize: 22,
       onClick: () => this.openRecipeReminder(),
     });
+    // Voltar no canto esquerdo, igual às outras telas.
     createButton(this, this.layout.menuButtonX, 40, {
-      label: translate('level.menu'),
+      label: translate('topBar.back'),
       variant: 'secondary',
+      hasBackChevron: true,
       fontSize: 22,
       onClick: () => this.scene.start(SceneKeys.Menu),
     });

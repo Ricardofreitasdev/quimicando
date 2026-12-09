@@ -150,14 +150,14 @@ export function showIonDirectionQuestion(
         .setOrigin(0.5),
     );
   }
-  const answerOffsetX = byOrientation(145, (portraitAnswerWidth + gap) / 2);
+  const answerOffsetX = byOrientation(150, (portraitAnswerWidth + gap) / 2);
   const answerSizing = isPortrait
     ? {
         fontSize: portraitFontSizes.body,
         minWidth: portraitAnswerWidth,
         minHeight: primaryButtonHeight,
       }
-    : { fontSize: 26 };
+    : { fontSize: 26, minWidth: 280, minHeight: 72 };
   const answerButtons: Button[] = [
     createButton(scene, centerX - answerOffsetX, answersY, {
       label: translate('question.loses'),

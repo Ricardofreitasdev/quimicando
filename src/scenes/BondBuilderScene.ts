@@ -108,7 +108,7 @@ const landscapeLayout: BondBuilderLayout = {
   isPortrait: false,
   soundButtonX: 975,
   helpButtonX: 1095,
-  menuButtonX: 1200,
+  menuButtonX: 90,
   mission: { x: 640, y: 40 },
   missionFontSize: 34,
   mascot: { x: 425, y: 118 },
@@ -223,6 +223,9 @@ interface BondAtom {
  * Mundo 3: ligações. Na iônica, o jogador passa elétrons do metal para o ametal;
  * na covalente, liga dois ametais para que dividam pares de elétrons.
  */
+/** Posição da fase, à direita do Voltar (deitado). */
+const landscapeStageLabelX = 172;
+
 export class BondBuilderScene extends Phaser.Scene {
   private layout: BondBuilderLayout = landscapeLayout;
   private levelIndex = 0;
@@ -301,12 +304,14 @@ export class BondBuilderScene extends Phaser.Scene {
   }
 
   private createHeader(): void {
-    this.add.text(30, 22, describeCampaignPosition(this.levelIndex), {
-      fontFamily,
-      fontSize: '22px',
-      fontStyle: 'bold',
-      color: themeColors.textMuted,
-    });
+    this.add
+      .text(landscapeStageLabelX, 40, describeCampaignPosition(this.levelIndex), {
+        fontFamily,
+        fontSize: '18px',
+        fontStyle: 'bold',
+        color: themeColors.textMuted,
+      })
+      .setOrigin(0, 0.5);
     this.add
       .text(
         this.layout.mission.x,
@@ -341,9 +346,11 @@ export class BondBuilderScene extends Phaser.Scene {
       fontSize: 22,
       onClick: () => this.openLessonReminder(),
     });
+    // Voltar no canto esquerdo, igual às outras telas.
     createButton(this, this.layout.menuButtonX, 40, {
-      label: translate('level.menu'),
+      label: translate('topBar.back'),
       variant: 'secondary',
+      hasBackChevron: true,
       fontSize: 22,
       onClick: () => this.scene.start(SceneKeys.Menu),
     });

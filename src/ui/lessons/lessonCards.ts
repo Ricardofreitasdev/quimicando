@@ -336,7 +336,7 @@ export interface LessonCardGeometry {
 
 /** Altura mínima do cartão em pé (tela baixa); o que sobrar vira espaço extra. */
 /** Teto do cartão em pé: acima disso o texto não ocupa e sobra vazio dentro. */
-const portraitMaximumCardHeight = 820;
+const portraitMaximumCardHeight = 760;
 
 export function getLessonCardGeometry(): LessonCardGeometry {
   const centerX = getDesignCenter().x;
@@ -360,9 +360,9 @@ export function getLessonCardGeometry(): LessonCardGeometry {
       width,
       height,
       illustrationX: centerX,
-      illustrationY: cardTop + 150,
+      illustrationY: cardTop + 140,
       textLeft: cardLeft + 30,
-      textTop: cardTop + 340,
+      textTop: cardTop + 285,
       textWidth: width - 60,
       progressDotsY,
       buttonsY,
@@ -951,7 +951,8 @@ export class LessonCardRenderer {
       ),
     );
 
-    const shellRadius = 120;
+    // Em pé o texto começa logo abaixo: a camada é menor para a legenda caber.
+    const shellRadius = isPortraitLayout() ? 96 : 120;
     const shell = this.scene.add
       .circle(this.geometry.illustrationX, this.geometry.illustrationY, shellRadius)
       .setStrokeStyle(2, toColorNumber(themeColors.electron), 0.45);
@@ -990,7 +991,7 @@ export class LessonCardRenderer {
     );
     const shellLabel = this.createCaption(
       this.geometry.illustrationX,
-      this.geometry.illustrationY + shellRadius + 26,
+      this.geometry.illustrationY + shellRadius + 22,
       translate('intro.atom.shellLabel'),
     );
     return [shell, ...nucleus, electronRing, nucleusLabel, shellLabel];

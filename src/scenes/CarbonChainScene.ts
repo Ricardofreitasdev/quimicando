@@ -122,7 +122,7 @@ const landscapeLayout: CarbonChainLayout = {
   isPortrait: false,
   soundButtonX: 975,
   helpButtonX: 1095,
-  menuButtonX: 1200,
+  menuButtonX: 90,
   mission: { x: 640, y: 40 },
   missionFontSize: 34,
   mascot: { x: 425, y: 118 },
@@ -305,6 +305,9 @@ interface NameChoice {
  * Mundo 4: química do carbono. Na tarefa build, o jogador monta a cadeia pelo nome;
  * na tarefa name, vê a cadeia e monta o nome (prefixo, posição da insaturação e infixo).
  */
+/** Posição da fase, à direita do Voltar (deitado). */
+const landscapeStageLabelX = 172;
+
 export class CarbonChainScene extends Phaser.Scene {
   private layout: CarbonChainLayout = landscapeLayout;
   private levelIndex = 0;
@@ -384,12 +387,14 @@ export class CarbonChainScene extends Phaser.Scene {
   }
 
   private createHeader(): void {
-    this.add.text(30, 22, describeCampaignPosition(this.levelIndex), {
-      fontFamily,
-      fontSize: '22px',
-      fontStyle: 'bold',
-      color: themeColors.textMuted,
-    });
+    this.add
+      .text(landscapeStageLabelX, 40, describeCampaignPosition(this.levelIndex), {
+        fontFamily,
+        fontSize: '18px',
+        fontStyle: 'bold',
+        color: themeColors.textMuted,
+      })
+      .setOrigin(0, 0.5);
     const missionText = this.isBuildTask
       ? translate('mission.carbonBuild', { name: localize(this.level.name) })
       : translate('mission.carbonName');
@@ -420,9 +425,11 @@ export class CarbonChainScene extends Phaser.Scene {
       fontSize: 22,
       onClick: () => this.openLessonReminder(),
     });
+    // Voltar no canto esquerdo, igual às outras telas.
     createButton(this, this.layout.menuButtonX, 40, {
-      label: translate('level.menu'),
+      label: translate('topBar.back'),
       variant: 'secondary',
+      hasBackChevron: true,
       fontSize: 22,
       onClick: () => this.scene.start(SceneKeys.Menu),
     });
