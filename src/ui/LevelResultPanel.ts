@@ -40,7 +40,6 @@ const portraitSectionStyle: SectionStyle = {
   leftOffset: 240,
 };
 const starRevealDelayMilliseconds = 250;
-const panelHeight = 520;
 const overlayDepth = 200;
 
 type LayeredGameObject = Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Depth;
@@ -58,6 +57,17 @@ export function showLevelResultPanel(scene: Phaser.Scene, options: LevelResultPa
 function showLandscapeResultPanel(scene: Phaser.Scene, options: LevelResultPanelOptions): void {
   const { x: centerX, y: centerY } = getDesignCenter();
   const panelWidth = 720;
+  // A altura acompanha o conteúdo: sem curiosidade, nada de vazio no meio.
+  const hasSection =
+    options.newlyDiscoveredElement !== undefined || options.featuredFact !== undefined;
+  const sectionOffsetY = options.highlightLine === undefined ? 280 : 318;
+  const contentBottomOffset = hasSection
+    ? sectionOffsetY + 90
+    : options.highlightLine === undefined
+      ? 175
+      : 205;
+  const buttonsOffsetY = contentBottomOffset + 50;
+  const panelHeight = buttonsOffsetY + 55;
   const panelTop = centerY - panelHeight / 2;
 
   const panelElements: LayeredGameObject[] = [
@@ -80,7 +90,7 @@ function showLandscapeResultPanel(scene: Phaser.Scene, options: LevelResultPanel
   celebratingMascot.react('celebrating');
   panelElements.push(celebratingMascot);
 
-  const sectionCenterY = panelTop + (options.highlightLine === undefined ? 280 : 318);
+  const sectionCenterY = panelTop + sectionOffsetY;
   if (options.newlyDiscoveredElement !== undefined) {
     panelElements.push(
       ...createDiscoverySection(scene, centerX, sectionCenterY, options.newlyDiscoveredElement),
@@ -90,7 +100,7 @@ function showLandscapeResultPanel(scene: Phaser.Scene, options: LevelResultPanel
     panelElements.push(...createFactSection(scene, centerX, sectionCenterY, options.featuredFact));
   }
 
-  const buttonsY = panelTop + panelHeight - 55;
+  const buttonsY = panelTop + buttonsOffsetY;
   panelElements.push(
     createButton(scene, centerX - 220, buttonsY, {
       label: translate('result.menu'),

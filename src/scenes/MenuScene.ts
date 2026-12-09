@@ -33,10 +33,12 @@ const borisHitAreaGrid = { width: 35, height: 23 };
 const portraitSecondaryButtonWidth = (portraitMetrics.contentWidth - portraitMetrics.gap * 2) / 3;
 
 /** Desafio, Fases e Álbum: em pé, três colunas iguais e altas. */
+const landscapeSecondaryButtonWidth = 240;
+
 function secondaryButtonSize(): { fontSize: number; minWidth: number; minHeight: number } {
   return {
     fontSize: byOrientation(28, portraitFontSizes.body),
-    minWidth: byOrientation(0, portraitSecondaryButtonWidth),
+    minWidth: byOrientation(landscapeSecondaryButtonWidth, portraitSecondaryButtonWidth),
     minHeight: byOrientation(0, 120),
   };
 }
@@ -235,8 +237,8 @@ export class MenuScene extends Phaser.Scene {
       label: translate('menu.play'),
       variant: 'accent',
       fontSize: byOrientation(44, portraitFontSizes.title),
-      minWidth: byOrientation(0, portraitMetrics.contentWidth),
-      minHeight: byOrientation(0, portraitMetrics.primaryButtonHeight),
+      minWidth: byOrientation(340, portraitMetrics.contentWidth),
+      minHeight: byOrientation(92, portraitMetrics.primaryButtonHeight),
       onClick: () => this.startNextLevel(),
     });
 
@@ -252,11 +254,12 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private createSecondaryButtons(centerX: number, positionY: number): void {
-    const buttonSpacing = 270;
+    // Três botões da mesma largura, com vãos iguais.
+    const buttonSpacing = landscapeSecondaryButtonWidth + 24;
     this.createLevelsButton(centerX - buttonSpacing, positionY);
     this.createDailyButton(centerX, positionY);
     this.createAlbumButton(centerX + buttonSpacing, positionY);
-    this.createDailyStatus(centerX, positionY + 55);
+    this.createDailyStatus(centerX, positionY + 60);
   }
 
   /** Retrato: desafio, fases e álbum lado a lado, em três colunas iguais. */

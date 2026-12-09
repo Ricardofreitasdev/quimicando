@@ -12,8 +12,6 @@ export interface ElementTileOptions {
   readonly minimumNumberFontSize?: number;
 }
 
-const dimmedAlpha = 0.35;
-
 /** Cartão no formato de uma célula da tabela periódica. */
 export function createElementTile(
   scene: Phaser.Scene,
@@ -23,11 +21,19 @@ export function createElementTile(
 ): Phaser.GameObjects.Container {
   const { size, accentColor } = options;
   const halfSize = size / 2;
-  const textColor = options.isDimmed ? themeColors.textMuted : accentColor;
+  // Bloqueada: cores sólidas e apagadas (sem transparência, o "?" continua legível).
+  const textColor = options.isDimmed ? themeColors.textDisabled : accentColor;
+  const borderColor = options.isDimmed ? themeColors.border : accentColor;
 
   const background = scene.add
-    .rectangle(0, 0, size, size, toColorNumber(themeColors.surface))
-    .setStrokeStyle(Math.max(2, size * 0.02), toColorNumber(textColor));
+    .rectangle(
+      0,
+      0,
+      size,
+      size,
+      toColorNumber(options.isDimmed ? themeColors.surfaceSunken : themeColors.surface),
+    )
+    .setStrokeStyle(Math.max(2, size * 0.02), toColorNumber(borderColor));
 
   const symbolText = scene.add
     .text(0, options.name === undefined ? 0 : -size * 0.06, options.symbol, {
@@ -45,7 +51,7 @@ export function createElementTile(
       scene.add.text(-halfSize + size * 0.07, -halfSize + size * 0.05, `${options.atomicNumber}`, {
         fontFamily,
         fontSize: `${Math.max(Math.round(size * 0.17), options.minimumNumberFontSize ?? 0)}px`,
-        color: themeColors.textPrimary,
+        color: options.isDimmed ? themeColors.textDisabled : themeColors.textPrimary,
       }),
     );
   }
@@ -63,6 +69,5 @@ export function createElementTile(
   }
 
   tile.setSize(size, size);
-  tile.setAlpha(options.isDimmed ? dimmedAlpha : 1);
   return tile;
 }
