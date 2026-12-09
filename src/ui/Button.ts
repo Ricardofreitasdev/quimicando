@@ -9,6 +9,8 @@ export interface ButtonOptions {
   readonly variant?: ButtonVariant;
   readonly fontSize?: number;
   readonly minWidth?: number;
+  /** Altura mínima do desenho (botões principais do celular em pé). */
+  readonly minHeight?: number;
   /** Lado mínimo da área de toque, maior que o desenho se preciso. */
   readonly minimumTouchSize?: number;
 }
@@ -52,6 +54,7 @@ export class Button extends Phaser.GameObjects.Container {
   private readonly hitZone: Phaser.GameObjects.Zone;
   private readonly style: VariantStyle;
   private readonly minWidth: number;
+  private readonly minHeight: number;
   private readonly minimumTouchSize: number;
   /** Só conta o clique se o toque começou neste botão (soltar um arrasto aqui não clica). */
   private isPressed = false;
@@ -60,6 +63,7 @@ export class Button extends Phaser.GameObjects.Container {
     super(scene, positionX, positionY);
     this.style = variantStyles[options.variant ?? 'primary'];
     this.minWidth = options.minWidth ?? 0;
+    this.minHeight = options.minHeight ?? 0;
     this.minimumTouchSize = options.minimumTouchSize ?? defaultMinimumTouchSize;
 
     this.faceGraphics = scene.add.graphics();
@@ -104,7 +108,7 @@ export class Button extends Phaser.GameObjects.Container {
 
   private redraw(isPressed: boolean): void {
     const width = Math.max(this.labelText.width + horizontalPadding * 2, this.minWidth);
-    const height = this.labelText.height + verticalPadding * 2;
+    const height = Math.max(this.labelText.height + verticalPadding * 2, this.minHeight);
     const left = -width / 2;
     const top = -height / 2;
     const pressOffset = isPressed ? edgeDepth - 1 : 0;

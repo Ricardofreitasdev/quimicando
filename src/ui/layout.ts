@@ -1,51 +1,87 @@
 import Phaser from 'phaser';
+import {
+  computeDesignSize,
+  computeVisibleBounds,
+  designUnitsPerCssPixel,
+  detectOrientation,
+  type DesignSize,
+  type SafeAreaInsets,
+  type ScreenOrientation,
+  type VisibleBounds,
+} from './viewport/viewportMath';
 
-/**
- * Orientação da tela. Cada uma tem a sua área de design:
- * paisagem (computador, celular deitado) e retrato (celular em pé).
- */
-export type ScreenOrientation = 'landscape' | 'portrait';
+export type { DesignSize, ScreenOrientation, VisibleBounds } from './viewport/viewportMath';
+export { detectOrientation } from './viewport/viewportMath';
 
-export interface DesignSize {
+interface ViewportSize {
   readonly width: number;
   readonly height: number;
 }
 
-const designSizeByOrientation: Readonly<Record<ScreenOrientation, DesignSize>> = {
-  landscape: { width: 1280, height: 720 },
-  portrait: { width: 720, height: 1280 },
-};
-
-/** Retrato só quando a tela é claramente mais alta que larga. */
-const portraitAspectThreshold = 1.05;
-
-export function detectOrientation(
-  viewportWidth: number,
-  viewportHeight: number,
-): ScreenOrientation {
-  return viewportHeight > viewportWidth * portraitAspectThreshold ? 'portrait' : 'landscape';
-}
-
-function detectViewportOrientation(): ScreenOrientation {
+/** Tamanho do elemento onde o jogo é desenhado (100svh: não muda com a barra do navegador). */
+function measureViewport(): ViewportSize {
   if (typeof window === 'undefined') {
-    return 'landscape';
+    return { width: 1280, height: 720 };
   }
-  return detectOrientation(window.innerWidth, window.innerHeight);
+  const gameElement = document.getElementById('game');
+  const width = gameElement?.clientWidth ?? window.innerWidth;
+  const height = gameElement?.clientHeight ?? window.innerHeight;
+  if (width === 0 || height === 0) {
+    return { width: window.innerWidth, height: window.innerHeight };
+  }
+  return { width, height };
 }
 
-let activeOrientation: ScreenOrientation = detectViewportOrientation();
+/** Notch e barra de gestos, lidos das variáveis CSS com env(safe-area-inset-*). */
+function measureSafeAreaInsets(viewport: ViewportSize, designSize: DesignSize): SafeAreaInsets {
+  if (typeof window === 'undefined') {
+    return { top: 0, bottom: 0 };
+  }
+  const rootStyle = window.getComputedStyle(document.documentElement);
+  const readInset = (variableName: string): number =>
+    Number.parseFloat(rootStyle.getPropertyValue(variableName)) || 0;
+  const unitsPerPixel = designUnitsPerCssPixel(viewport.width, viewport.height, designSize);
+  return {
+    top: readInset('--safe-area-top') * unitsPerPixel,
+    bottom: readInset('--safe-area-bottom') * unitsPerPixel,
+  };
+}
+
+interface ActiveLayout {
+  readonly orientation: ScreenOrientation;
+  readonly designSize: DesignSize;
+  readonly visibleBounds: VisibleBounds;
+}
+
+function measureActiveLayout(): ActiveLayout {
+  const viewport = measureViewport();
+  const designSize = computeDesignSize(viewport.width, viewport.height);
+  return {
+    orientation: detectOrientation(viewport.width, viewport.height),
+    designSize,
+    visibleBounds: computeVisibleBounds(designSize, measureSafeAreaInsets(viewport, designSize)),
+  };
+}
+
+let activeLayout: ActiveLayout = measureActiveLayout();
 
 export function isPortraitLayout(): boolean {
-  return activeOrientation === 'portrait';
+  return activeLayout.orientation === 'portrait';
 }
 
+/** Área de design: 1280×720 em paisagem; no retrato, 720 de largura e a altura da tela. */
 export function getDesignSize(): DesignSize {
-  return designSizeByOrientation[activeOrientation];
+  return activeLayout.designSize;
 }
 
 export function getDesignCenter(): { readonly x: number; readonly y: number } {
   const designSize = getDesignSize();
   return { x: designSize.width / 2, y: designSize.height / 2 };
+}
+
+/** Topo e base onde os controles podem ficar, já sem notch e barra de gestos. */
+export function getVisibleBounds(): VisibleBounds {
+  return activeLayout.visibleBounds;
 }
 
 /** Escolhe um valor conforme a orientação atual (paisagem, retrato). */
@@ -75,20 +111,30 @@ export function centerDesignArea(scene: Phaser.Scene): void {
   });
 }
 
-const orientationCheckDelayMilliseconds = 200;
+const layoutCheckDelayMilliseconds = 200;
+/** Mudanças menores que isso (em unidades de design) não refazem a tela. */
+const designHeightChangeTolerance = 80;
+
+function hasLayoutChanged(previousLayout: ActiveLayout, nextLayout: ActiveLayout): boolean {
+  return (
+    previousLayout.orientation !== nextLayout.orientation ||
+    Math.abs(previousLayout.designSize.height - nextLayout.designSize.height) >
+      designHeightChangeTolerance
+  );
+}
 
 /**
- * Ao girar o celular, troca a área de design e reabre as cenas ativas
- * com os mesmos dados, para que elas se desenhem no novo layout.
+ * Ao girar o celular (ou mudar bastante o tamanho da janela), troca a área de design e
+ * reabre as cenas ativas com os mesmos dados, para que elas se desenhem no novo layout.
  */
 export function watchOrientationChanges(game: Phaser.Game): void {
   let pendingCheck: number | undefined;
-  const applyOrientation = (): void => {
-    const viewportOrientation = detectViewportOrientation();
-    if (viewportOrientation === activeOrientation) {
+  const applyLayout = (): void => {
+    const nextLayout = measureActiveLayout();
+    if (!hasLayoutChanged(activeLayout, nextLayout)) {
       return;
     }
-    activeOrientation = viewportOrientation;
+    activeLayout = nextLayout;
     const designSize = getDesignSize();
     // O modo EXPAND calcula a escala a partir da largura e altura da config do jogo,
     // então elas precisam mudar junto com a área de design.
@@ -102,7 +148,7 @@ export function watchOrientationChanges(game: Phaser.Game): void {
   };
   window.addEventListener('resize', () => {
     window.clearTimeout(pendingCheck);
-    pendingCheck = window.setTimeout(applyOrientation, orientationCheckDelayMilliseconds);
+    pendingCheck = window.setTimeout(applyLayout, layoutCheckDelayMilliseconds);
   });
 }
 

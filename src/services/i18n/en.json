@@ -356,5 +356,12 @@
   "mascot.lesson.unsaturationPosition": "Lowest number always. Count from the right end!",
   "mascot.lesson.branchedChain": "A 1-carbon branch? That's methyl!",
   "skin.emerald": "emerald",
-  "skin.diamond": "diamond"
+  "skin.diamond": "diamond",
+  "topBar.back": "‹ Back",
+  "options.close": "Close",
+  "leave.message": "Leave the level? What you built will not be saved.",
+  "leave.confirm": "Leave level",
+  "leave.cancel": "Keep playing",
+  "options.help": "Level help",
+  "options.levels": "See levels"
 }

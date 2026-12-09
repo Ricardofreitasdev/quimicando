@@ -356,5 +356,12 @@
   "mascot.lesson.unsaturationPosition": "Menor número sempre. Conte pela ponta certa!",
   "mascot.lesson.branchedChain": "Galho de 1 carbono? É metil!",
   "skin.emerald": "esmeralda",
-  "skin.diamond": "diamante"
+  "skin.diamond": "diamante",
+  "topBar.back": "‹ Voltar",
+  "options.close": "Fechar",
+  "leave.message": "Sair da fase? O que você montou não será salvo.",
+  "leave.confirm": "Sair da fase",
+  "leave.cancel": "Continuar jogando",
+  "options.help": "Ajuda da fase",
+  "options.levels": "Ver fases"
 }

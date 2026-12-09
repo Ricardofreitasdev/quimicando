@@ -54,6 +54,11 @@
     </script>
 
     <style>
+      :root {
+        /* Lidas pelo jogo para não pôr controles sob o notch ou a barra de gestos. */
+        --safe-area-top: env(safe-area-inset-top, 0px);
+        --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+      }
       html,
       body {
         margin: 0;
@@ -65,7 +70,6 @@
         width: 100%;
         height: 100vh;
         height: 100svh;
-        height: 100dvh;
         overflow: hidden;
         /* Toques vão só para o jogo: sem zoom, seleção, menu de segurar nem realce. */
         touch-action: none;

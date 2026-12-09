@@ -23,10 +23,10 @@ export function drawSceneBackground(scene: Phaser.Scene): void {
 
   graphics.fillStyle(toColorNumber(themeColors.background), 1);
   graphics.fillRect(left, top, right - left, bottom - top);
-  // Degradê só na área de design, desbotando para a cor de fundo nas bordas.
-  graphics.fillGradientStyle(0x0b0f1f, 0x0b0f1f, 0x16103a, 0x0a1a2f, 1, 1, 0.9, 0.9);
+  // Degradê único da área de design para fora, sem emenda visível nas bordas da tela.
+  graphics.fillGradientStyle(0x0b0f1f, 0x0b0f1f, 0x16103a, 0x0a1a2f, 1, 1, 1, 1);
   graphics.fillRect(left, 0, right - left, designHeight);
-  graphics.fillStyle(0x0a1a2f, 0.9);
+  graphics.fillStyle(0x0a1a2f, 1);
   graphics.fillRect(left, designHeight, right - left, bottom - designHeight);
 
   graphics.lineStyle(1, toColorNumber(themeColors.primary), 0.05);

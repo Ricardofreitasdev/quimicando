@@ -28,6 +28,32 @@ export function toColorNumber(hexColor: string): number {
   return Number.parseInt(hexColor.slice(1), 16);
 }
 
+/**
+ * Tamanhos de texto do celular em pé, em unidades de design. Na escala do retrato
+ * (cerca de 0,5), 2 unidades viram 1 pt na tela: body 30 ≈ 15 pt.
+ */
+export const portraitFontSizes = {
+  /** Só texto que não é essencial: números de fase, legendas. */
+  caption: 24,
+  /** Mínimo de todo texto que o jogador precisa ler. */
+  body: 30,
+  emphasis: 36,
+  title: 48,
+  display: 80,
+} as const;
+
+/** Medidas de toque e espaçamento do retrato, em unidades de design. */
+export const portraitMetrics = {
+  /** ≈ 48 pt na tela: alvo mínimo para o dedo. */
+  touchTargetMinimum: 96,
+  primaryButtonHeight: 112,
+  sideMargin: 32,
+  contentWidth: 656,
+  gap: 16,
+  wideGap: 24,
+  topBarHeight: 112,
+} as const;
+
 export const textureKeys = {
   spark: 'spark',
 } as const;
