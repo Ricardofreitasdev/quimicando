@@ -1,7 +1,8 @@
 import '@fontsource-variable/nunito';
 import Phaser from 'phaser';
 import { gameConfig } from './config/gameConfig';
-import { watchOrientationChanges } from './ui/layout';
+import { renderTextAtResolution } from './ui/crispText';
+import { getRenderScale, watchOrientationChanges } from './ui/layout';
 
 /** O canvas só desenha com a fonte se ela já estiver carregada. */
 async function loadGameFonts(): Promise<void> {
@@ -24,6 +25,7 @@ function markEmbeddedPage(): void {
 
 markEmbeddedPage();
 await loadGameFonts();
+renderTextAtResolution(getRenderScale());
 const game = new Phaser.Game(gameConfig);
 watchOrientationChanges(game);
 

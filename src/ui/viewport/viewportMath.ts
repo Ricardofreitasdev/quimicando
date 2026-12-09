@@ -75,3 +75,43 @@ export function computeVisibleBounds(
     right: designSize.width,
   };
 }
+
+/** Maior fator de renderização: acima disso o ganho de nitidez não paga o custo. */
+export const maximumRenderScale = 2;
+
+/**
+ * Quantos pixels reais da tela cada unidade de design ocupa, entre 1 e o máximo,
+ * em passos de 0,25. O canvas é desenhado nesse tamanho para o texto não borrar
+ * em telas de alta densidade (iPhone: 3 pixels por ponto).
+ */
+export function computeRenderScale(
+  viewportWidth: number,
+  viewportHeight: number,
+  designSize: DesignSize,
+  devicePixelRatio: number,
+): number {
+  const devicePixelsPerDesignUnit =
+    devicePixelRatio / designUnitsPerCssPixel(viewportWidth, viewportHeight, designSize);
+  const steppedScale = Math.ceil(devicePixelsPerDesignUnit * 4) / 4;
+  return Math.min(maximumRenderScale, Math.max(1, steppedScale));
+}
+
+/**
+ * Scroll da câmera (com zoom) que deixa a área de design centralizada na tela.
+ * O Phaser aplica o zoom em volta do centro da câmera.
+ */
+export function computeCenteredCameraScroll(
+  gameWidth: number,
+  gameHeight: number,
+  designSize: DesignSize,
+  zoom: number,
+): { readonly x: number; readonly y: number } {
+  const visibleWidth = gameWidth / zoom;
+  const visibleHeight = gameHeight / zoom;
+  const worldViewLeft = -(visibleWidth - designSize.width) / 2;
+  const worldViewTop = -(visibleHeight - designSize.height) / 2;
+  return {
+    x: worldViewLeft + visibleWidth / 2 - gameWidth / 2,
+    y: worldViewTop + visibleHeight / 2 - gameHeight / 2,
+  };
+}

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  computeCenteredCameraScroll,
   computeDesignSize,
+  computeRenderScale,
   computePortraitDesignHeight,
   computeVisibleBounds,
   designUnitsPerCssPixel,
@@ -54,5 +56,39 @@ describe('computeVisibleBounds', () => {
       left: 0,
       right: 720,
     });
+  });
+});
+
+describe('computeRenderScale', () => {
+  it('acompanha a densidade de um iPhone (3 pixels por ponto)', () => {
+    // 393 pt × 3 = 1179 pixels para 720 de design: 1,64, arredondado para 1,75.
+    expect(computeRenderScale(393, 659, { width: 720, height: 1207 }, 3)).toBe(1.75);
+  });
+
+  it('não passa do máximo', () => {
+    expect(computeRenderScale(430, 932, { width: 720, height: 1560 }, 3)).toBe(2);
+  });
+
+  it('não passa de 1× quando a tela tem menos pixels que a área de design', () => {
+    expect(computeRenderScale(1280, 720, { width: 1280, height: 720 }, 1)).toBe(1);
+  });
+
+  it('arredonda para cima em passos de 0,25', () => {
+    expect(computeRenderScale(1600, 900, { width: 1280, height: 720 }, 1)).toBe(1.25);
+  });
+});
+
+describe('computeCenteredCameraScroll', () => {
+  it('sem zoom, centraliza a área de design', () => {
+    expect(computeCenteredCameraScroll(800, 720, { width: 720, height: 720 }, 1)).toEqual({
+      x: -40,
+      y: 0,
+    });
+  });
+
+  it('com zoom 2, a área de design continua no centro', () => {
+    const scroll = computeCenteredCameraScroll(1600, 1440, { width: 720, height: 720 }, 2);
+    // Visível: 800×720 em unidades de design; começa em x = −40.
+    expect(scroll.x - (800 / 2 - 1600 / 2)).toBe(-40);
   });
 });

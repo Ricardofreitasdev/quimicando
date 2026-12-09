@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import {
+  computeCenteredCameraScroll,
   computeDesignSize,
+  computeRenderScale,
   computeVisibleBounds,
   designUnitsPerCssPixel,
   detectOrientation,
@@ -51,15 +53,18 @@ interface ActiveLayout {
   readonly orientation: ScreenOrientation;
   readonly designSize: DesignSize;
   readonly visibleBounds: VisibleBounds;
+  readonly renderScale: number;
 }
 
 function measureActiveLayout(): ActiveLayout {
   const viewport = measureViewport();
   const designSize = computeDesignSize(viewport.width, viewport.height);
+  const devicePixelRatio = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
   return {
     orientation: detectOrientation(viewport.width, viewport.height),
     designSize,
     visibleBounds: computeVisibleBounds(designSize, measureSafeAreaInsets(viewport, designSize)),
+    renderScale: computeRenderScale(viewport.width, viewport.height, designSize, devicePixelRatio),
   };
 }
 
@@ -77,6 +82,23 @@ export function getDesignSize(): DesignSize {
 export function getDesignCenter(): { readonly x: number; readonly y: number } {
   const designSize = getDesignSize();
   return { x: designSize.width / 2, y: designSize.height / 2 };
+}
+
+/**
+ * O canvas tem o tamanho da área de design vezes este fator, e a câmera dá zoom do
+ * mesmo tanto: as cenas continuam em unidades de design, mas nítidas.
+ */
+export function getRenderScale(): number {
+  return activeLayout.renderScale;
+}
+
+/** Tamanho do jogo (canvas) para a config do Phaser. */
+export function getGameSize(): DesignSize {
+  const designSize = getDesignSize();
+  return {
+    width: designSize.width * getRenderScale(),
+    height: designSize.height * getRenderScale(),
+  };
 }
 
 /** Topo e base onde os controles podem ficar, já sem notch e barra de gestos. */
@@ -97,11 +119,9 @@ export function byOrientation<Value>(landscapeValue: Value, portraitValue: Value
 export function centerDesignArea(scene: Phaser.Scene): void {
   const recenterCamera = (): void => {
     const { width, height } = scene.scale;
-    const designSize = getDesignSize();
-    scene.cameras.main.setScroll(
-      -(width - designSize.width) / 2,
-      -(height - designSize.height) / 2,
-    );
+    const zoom = getRenderScale();
+    const scroll = computeCenteredCameraScroll(width, height, getDesignSize(), zoom);
+    scene.cameras.main.setZoom(zoom).setScroll(scroll.x, scroll.y);
   };
 
   recenterCamera();
@@ -118,6 +138,7 @@ const designHeightChangeTolerance = 80;
 function hasLayoutChanged(previousLayout: ActiveLayout, nextLayout: ActiveLayout): boolean {
   return (
     previousLayout.orientation !== nextLayout.orientation ||
+    previousLayout.renderScale !== nextLayout.renderScale ||
     Math.abs(previousLayout.designSize.height - nextLayout.designSize.height) >
       designHeightChangeTolerance
   );
@@ -135,13 +156,13 @@ export function watchOrientationChanges(game: Phaser.Game): void {
       return;
     }
     activeLayout = nextLayout;
-    const designSize = getDesignSize();
+    const gameSize = getGameSize();
     // O modo EXPAND calcula a escala a partir da largura e altura da config do jogo,
     // então elas precisam mudar junto com a área de design.
     const scaleConfig = game.config as unknown as { width: number; height: number };
-    scaleConfig.width = designSize.width;
-    scaleConfig.height = designSize.height;
-    game.scale.setGameSize(designSize.width, designSize.height);
+    scaleConfig.width = gameSize.width;
+    scaleConfig.height = gameSize.height;
+    game.scale.setGameSize(gameSize.width, gameSize.height);
     for (const activeScene of game.scene.getScenes(true)) {
       activeScene.scene.restart(activeScene.sys.settings.data);
     }

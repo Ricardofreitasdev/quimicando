@@ -7,7 +7,7 @@ import { BootScene } from '../scenes/BootScene';
 import { LevelSelectScene } from '../scenes/LevelSelectScene';
 import { MenuScene } from '../scenes/MenuScene';
 import { ParticleIntroScene } from '../scenes/ParticleIntroScene';
-import { getDesignSize } from '../ui/layout';
+import { getGameSize } from '../ui/layout';
 import { themeColors } from './theme';
 
 export const gameConfig: Phaser.Types.Core.GameConfig = {
@@ -20,8 +20,8 @@ export const gameConfig: Phaser.Types.Core.GameConfig = {
   scale: {
     mode: Phaser.Scale.EXPAND,
     autoCenter: Phaser.Scale.CENTER_BOTH,
-    width: getDesignSize().width,
-    height: getDesignSize().height,
+    width: getGameSize().width,
+    height: getGameSize().height,
   },
   scene: [
     BootScene,
