@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
-import { themeColors, toColorNumber } from '../../config/theme';
+import { portraitFontSizes, portraitMetrics, themeColors, toColorNumber } from '../../config/theme';
 import { translate, type TranslationKey } from '../../services/i18n/i18n';
 import { soundService } from '../../services/serviceRegistry';
 import { createButton, type Button } from '../Button';
-import { addScreenBackdrop } from '../layout';
+import { addScreenBackdrop, isPortraitLayout } from '../layout';
 import { Mascot } from '../mascot/Mascot';
 import { createPanel } from '../Panel';
 import {
@@ -78,9 +78,17 @@ export class LessonSequence {
       ),
     );
 
-    if (options.canSkip) {
+    this.nextButton = isPortraitLayout()
+      ? this.createPortraitButtons(centerX, geometry.buttonsY)
+      : this.createLandscapeButtons(centerX, geometry.width, geometry.buttonsY);
+
+    this.renderCard();
+  }
+
+  private createLandscapeButtons(centerX: number, cardWidth: number, buttonsY: number): Button {
+    if (this.options.canSkip) {
       this.own(
-        createButton(scene, centerX - geometry.width / 2 + 120, geometry.buttonsY, {
+        createButton(this.scene, centerX - cardWidth / 2 + 120, buttonsY, {
           label: translate('intro.skip'),
           variant: 'secondary',
           fontSize: 24,
@@ -88,11 +96,11 @@ export class LessonSequence {
         }),
       );
     }
-    this.nextButton = this.own(
+    return this.own(
       createButton(
-        scene,
-        options.canSkip ? centerX + geometry.width / 2 - 140 : centerX,
-        geometry.buttonsY,
+        this.scene,
+        this.options.canSkip ? centerX + cardWidth / 2 - 140 : centerX,
+        buttonsY,
         {
           label: translate('intro.next'),
           variant: 'accent',
@@ -101,8 +109,37 @@ export class LessonSequence {
         },
       ),
     );
+  }
 
-    this.renderCard();
+  /** Em pé: "Próximo" largo na base; "Pular", quando há, menor à esquerda. */
+  private createPortraitButtons(centerX: number, buttonsY: number): Button {
+    const { contentWidth, gap, primaryButtonHeight } = portraitMetrics;
+    const left = centerX - contentWidth / 2;
+    const skipWidth = this.options.canSkip ? 200 : 0;
+    if (this.options.canSkip) {
+      this.own(
+        createButton(this.scene, left + skipWidth / 2, buttonsY, {
+          label: translate('intro.skip'),
+          variant: 'secondary',
+          fontSize: portraitFontSizes.body,
+          minWidth: skipWidth,
+          minHeight: primaryButtonHeight,
+          onClick: () => this.finish(),
+        }),
+      );
+    }
+    const nextLeft = this.options.canSkip ? left + skipWidth + gap : left;
+    const nextRight = left + contentWidth;
+    return this.own(
+      createButton(this.scene, (nextLeft + nextRight) / 2, buttonsY, {
+        label: translate('intro.next'),
+        variant: 'accent',
+        fontSize: portraitFontSizes.emphasis,
+        minWidth: nextRight - nextLeft,
+        minHeight: primaryButtonHeight,
+        onClick: () => this.showNextCard(),
+      }),
+    );
   }
 
   /** Guarda o objeto para destruir no fim e, na sobreposição, põe acima da fase. */

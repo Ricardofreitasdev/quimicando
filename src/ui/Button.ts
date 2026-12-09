@@ -73,6 +73,7 @@ export class Button extends Phaser.GameObjects.Container {
         fontSize: `${options.fontSize ?? defaultFontSize}px`,
         fontStyle: '800',
         color: this.style.textColor,
+        align: 'center',
       })
       .setOrigin(0.5);
     this.hitZone = scene.add.zone(0, 0, 1, 1).setInteractive({ useHandCursor: true });

@@ -8,7 +8,7 @@ import { createElementTile } from '../ElementTile';
 import { formatCharge } from '../formatCharge';
 import { formatIonSymbol } from '../ionText';
 import { createIsotopeNotation } from '../IsotopeNotation';
-import { getDesignCenter, isPortraitLayout } from '../layout';
+import { getDesignCenter, getVisibleBounds, isPortraitLayout } from '../layout';
 import type { MascotMood } from '../mascot/Mascot';
 import { createParticleIcon } from '../ParticleIcon';
 import { particleAppearances } from '../particleAppearance';
@@ -328,30 +328,46 @@ export interface LessonCardGeometry {
   readonly mascotY: number;
   readonly mascotBubbleWidth: number;
   readonly bodyFontSize: number;
+  /** Rótulos pequenos dos fatos ("CARGA", "ONDE FICA"). */
+  readonly labelFontSize: number;
+  /** Distância entre as linhas de fatos do cartão de partícula. */
+  readonly factRowSpacing: number;
 }
+
+/** Altura mínima do cartão em pé (tela baixa); o que sobrar vira espaço extra. */
+const portraitCompactCardHeight = 740;
 
 export function getLessonCardGeometry(): LessonCardGeometry {
   const centerX = getDesignCenter().x;
   if (isPortraitLayout()) {
+    // Em pé: Bóris em cima, cartão no meio e o botão na base, perto do polegar.
+    const { top, bottom } = getVisibleBounds();
     const width = 680;
-    const cardTop = 150;
+    const cardTop = top + 150;
+    const buttonsY = bottom - 24 - 56;
+    const progressDotsY = buttonsY - 56 - 28;
+    const cardBottom = progressDotsY - 22;
+    const height = cardBottom - cardTop;
+    const extraHeight = Math.max(0, height - portraitCompactCardHeight);
     const cardLeft = centerX - width / 2;
     return {
       centerX,
-      centerY: 600,
+      centerY: (cardTop + cardBottom) / 2,
       width,
-      height: 900,
+      height,
       illustrationX: centerX,
-      illustrationY: cardTop + 190,
+      illustrationY: cardTop + 140 + extraHeight * 0.3,
       textLeft: cardLeft + 30,
-      textTop: cardTop + 365,
+      textTop: cardTop + 270 + extraHeight * 0.45,
       textWidth: width - 60,
-      progressDotsY: 1090,
-      buttonsY: 1170,
-      mascotX: 70,
-      mascotY: 70,
-      mascotBubbleWidth: 560,
-      bodyFontSize: 27,
+      progressDotsY,
+      buttonsY,
+      mascotX: 60,
+      mascotY: top + 75,
+      mascotBubbleWidth: 580,
+      bodyFontSize: 28,
+      labelFontSize: 22,
+      factRowSpacing: 104,
     };
   }
   const width = 860;
@@ -373,6 +389,8 @@ export function getLessonCardGeometry(): LessonCardGeometry {
     mascotY: 62,
     mascotBubbleWidth: 700,
     bodyFontSize: 21,
+    labelFontSize: 16,
+    factRowSpacing: 92,
   };
 }
 
@@ -455,7 +473,7 @@ export class LessonCardRenderer {
     ] as const;
 
     const factTexts = factRows.flatMap((factRow, rowIndex) => {
-      const rowY = this.geometry.textTop + 90 + rowIndex * 92;
+      const rowY = this.geometry.textTop + 80 + rowIndex * this.geometry.factRowSpacing;
       return [
         this.scene.add.text(
           this.geometry.textLeft,
@@ -463,17 +481,22 @@ export class LessonCardRenderer {
           translate(factRow.labelKey).toUpperCase(),
           {
             fontFamily,
-            fontSize: '16px',
+            fontSize: `${this.geometry.labelFontSize}px`,
             fontStyle: 'bold',
             color: themeColors.textMuted,
           },
         ),
-        this.scene.add.text(this.geometry.textLeft, rowY + 22, translate(factRow.valueKey), {
-          fontFamily,
-          fontSize: `${this.geometry.bodyFontSize}px`,
-          color: themeColors.textPrimary,
-          wordWrap: { width: this.geometry.textWidth },
-        }),
+        this.scene.add.text(
+          this.geometry.textLeft,
+          rowY + this.geometry.labelFontSize + 6,
+          translate(factRow.valueKey),
+          {
+            fontFamily,
+            fontSize: `${this.geometry.bodyFontSize}px`,
+            color: themeColors.textPrimary,
+            wordWrap: { width: this.geometry.textWidth },
+          },
+        ),
       ];
     });
 

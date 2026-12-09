@@ -363,5 +363,6 @@
   "leave.confirm": "Sair da fase",
   "leave.cancel": "Continuar jogando",
   "options.help": "Ajuda da fase",
-  "options.levels": "Ver fases"
+  "options.levels": "Ver fases",
+  "menu.dailyShort": "Desafio\ndo dia"
 }

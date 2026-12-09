@@ -6,7 +6,13 @@ import {
   type CampaignWorld,
 } from '../content/contentRepository';
 import { SceneKeys } from '../config/sceneKeys';
-import { fontFamily, themeColors, toColorNumber } from '../config/theme';
+import {
+  fontFamily,
+  portraitFontSizes,
+  portraitMetrics,
+  themeColors,
+  toColorNumber,
+} from '../config/theme';
 import { formatMolecularFormula } from '../domain/carbon/carbonChain';
 import { isBondLevel, isCarbonLevel, type CampaignLevel } from '../domain/level/LevelDefinition';
 import { firstCampaignIndexOfWorld } from '../domain/progression/campaign';
@@ -21,9 +27,10 @@ import { translate } from '../services/i18n/i18n';
 import { saveService, soundService } from '../services/serviceRegistry';
 import { createButton, type Button } from '../ui/Button';
 import { formatNuclideLabel } from '../ui/ionText';
-import { byOrientation, getDesignCenter, isPortraitLayout } from '../ui/layout';
+import { byOrientation, getDesignCenter, getVisibleBounds, isPortraitLayout } from '../ui/layout';
 import { translateSkinName } from '../ui/mascot/skinNames';
 import { drawSceneBackground } from '../ui/SceneBackground';
+import { createTopBar, getTopBarBottom } from '../ui/TopBar';
 import { startCampaignLevel } from './campaignNavigation';
 
 type LevelCellState = 'completed' | 'next' | 'locked';
@@ -33,13 +40,67 @@ export interface LevelSelectSceneData {
   readonly worldIndex?: number;
 }
 
-const cellHeight = 105;
-const tabRowY = 180;
-/** No celular em pé as abas ficam em grade 2×2, e a grade de fases desce uma linha. */
+const landscapeCellHeight = 105;
+const landscapeGridTop = 238;
+const landscapeTabRowY = 180;
+/** No celular em pé as abas ficam em grade 2×2 abaixo da barra superior. */
 const portraitTabColumns = 2;
-const portraitTabWidth = 320;
-const portraitTabRowSpacing = 84;
+const portraitTabWidth = (portraitMetrics.contentWidth - portraitMetrics.gap) / 2;
+const portraitTabHeight = 84;
+const portraitTabRowSpacing = portraitMetrics.touchTargetMinimum;
+const portraitSkinGoalHeight = 56;
+const portraitCellHeightRange = { minimum: 96, maximum: 150 };
 const tabGap = 16;
+
+interface LevelGridGeometry {
+  readonly columnCount: number;
+  readonly cellWidth: number;
+  readonly cellHeight: number;
+  readonly cellGap: number;
+  readonly top: number;
+}
+
+/** Linha das abas de mundo (a primeira, no retrato). */
+function getTabRowY(): number {
+  return byOrientation(
+    landscapeTabRowY,
+    getTopBarBottom() + portraitSkinGoalHeight + portraitTabHeight / 2,
+  );
+}
+
+/**
+ * Em pé, a grade ocupa todo o espaço até a base da tela: as células ficam
+ * tão altas quanto couber, para o dedo e para a leitura.
+ */
+function computeGridGeometry(levelCount: number): LevelGridGeometry {
+  if (!isPortraitLayout()) {
+    return {
+      columnCount: 6,
+      cellWidth: 160,
+      cellHeight: landscapeCellHeight,
+      cellGap: 20,
+      top: landscapeGridTop,
+    };
+  }
+  const columnCount = 4;
+  const cellGap = portraitMetrics.gap;
+  const tabRowCount = Math.ceil(campaignWorlds.length / portraitTabColumns);
+  const top = getTabRowY() + (tabRowCount - 1) * portraitTabRowSpacing + portraitTabHeight / 2 + 32;
+  const rowCount = Math.ceil(levelCount / columnCount);
+  const availableHeight = getVisibleBounds().bottom - portraitMetrics.sideMargin - top;
+  const fittedCellHeight = (availableHeight - (rowCount - 1) * cellGap) / rowCount;
+  return {
+    columnCount,
+    cellWidth: (portraitMetrics.contentWidth - (columnCount - 1) * cellGap) / columnCount,
+    cellHeight: Phaser.Math.Clamp(
+      fittedCellHeight,
+      portraitCellHeightRange.minimum,
+      portraitCellHeightRange.maximum,
+    ),
+    cellGap,
+    top,
+  };
+}
 const maximumStarsPerLevel = 3;
 const levelCountsByWorld = campaignWorlds.map((world) => world.levels.length);
 
@@ -69,12 +130,17 @@ export class LevelSelectScene extends Phaser.Scene {
     }
     if (!this.isWorldUnlocked(this.selectedWorldIndex, progress)) {
       this.add
-        .text(getDesignCenter().x, byOrientation(420, 600), translate('levelSelect.worldLocked'), {
-          fontFamily,
-          fontSize: '26px',
-          fontStyle: 'bold',
-          color: themeColors.textMuted,
-        })
+        .text(
+          getDesignCenter().x,
+          byOrientation(420, getDesignCenter().y),
+          translate('levelSelect.worldLocked'),
+          {
+            fontFamily,
+            fontSize: `${byOrientation(26, portraitFontSizes.body)}px`,
+            fontStyle: 'bold',
+            color: themeColors.textMuted,
+          },
+        )
         .setOrigin(0.5);
       return;
     }
@@ -96,6 +162,10 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   private createHeader(progress: PlayerProgress): void {
+    if (isPortraitLayout()) {
+      this.createPortraitHeader(progress);
+      return;
+    }
     const centerX = getDesignCenter().x;
     createButton(this, 100, 45, {
       label: translate('levelSelect.back'),
@@ -135,6 +205,30 @@ export class LevelSelectScene extends Phaser.Scene {
       .setOrigin(0.5);
   }
 
+  /** Em pé: barra superior com estrelas no título e a meta do visual logo abaixo. */
+  private createPortraitHeader(progress: PlayerProgress): void {
+    const totalStars = countTotalStars(progress);
+    createTopBar(this, {
+      title: `${translate('levelSelect.title')}  ★ ${totalStars}`,
+      titleColor: themeColors.primary,
+      onBack: () => this.scene.start(SceneKeys.Menu),
+    });
+    this.add
+      .text(
+        getDesignCenter().x,
+        getTopBarBottom() + portraitSkinGoalHeight / 2 - 8,
+        this.describeNextSkinGoal(totalStars),
+        {
+          fontFamily,
+          fontSize: `${portraitFontSizes.caption}px`,
+          color: themeColors.textMuted,
+          align: 'center',
+          wordWrap: { width: portraitMetrics.contentWidth },
+        },
+      )
+      .setOrigin(0.5);
+  }
+
   private createWorldTabs(progress: PlayerProgress): void {
     const tabs = campaignWorlds.map((world, worldIndex) => {
       const isSelected = worldIndex === this.selectedWorldIndex;
@@ -142,11 +236,12 @@ export class LevelSelectScene extends Phaser.Scene {
         translate(`world.${world.id}.name`),
         translate(`world.${world.id}.shortName`),
       );
-      const tab: Button = createButton(this, 0, tabRowY, {
+      const tab: Button = createButton(this, 0, getTabRowY(), {
         label: `${worldIndex + 1}. ${worldName}`,
         variant: isSelected ? 'accent' : 'secondary',
-        fontSize: 24,
+        fontSize: byOrientation(24, portraitFontSizes.body),
         minWidth: byOrientation(0, portraitTabWidth),
+        minHeight: byOrientation(0, portraitTabHeight),
         onClick: () => {
           soundService.playClick();
           const sceneData: LevelSelectSceneData = { worldIndex };
@@ -178,6 +273,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
   private createLevelGrid(world: CampaignWorld, progress: PlayerProgress): void {
     const nextLevelIndex = this.findNextLevelIndex(progress);
+    const geometry = computeGridGeometry(world.levels.length);
     const firstIndex = firstCampaignIndexOfWorld(levelCountsByWorld, this.selectedWorldIndex);
     world.levels.forEach((level, levelIndexInWorld) => {
       const campaignIndex = firstIndex + levelIndexInWorld;
@@ -187,7 +283,7 @@ export class LevelSelectScene extends Phaser.Scene {
       } else if (campaignIndex <= nextLevelIndex) {
         cellState = 'next';
       }
-      this.createLevelCell(level, levelIndexInWorld, campaignIndex, cellState, progress);
+      this.createLevelCell(level, levelIndexInWorld, campaignIndex, cellState, progress, geometry);
     });
   }
 
@@ -197,17 +293,15 @@ export class LevelSelectScene extends Phaser.Scene {
     campaignIndex: number,
     cellState: LevelCellState,
     progress: PlayerProgress,
+    geometry: LevelGridGeometry,
   ): void {
-    const columnCount = byOrientation(6, 4);
-    const cellWidth = byOrientation(160, 150);
-    const cellGap = byOrientation(20, 16);
+    const { columnCount, cellWidth, cellHeight, cellGap } = geometry;
     const gridWidth = columnCount * cellWidth + (columnCount - 1) * cellGap;
     const column = levelIndexInWorld % columnCount;
     const row = Math.floor(levelIndexInWorld / columnCount);
     const cellX =
       getDesignCenter().x - gridWidth / 2 + cellWidth / 2 + column * (cellWidth + cellGap);
-    const gridTop = byOrientation(238, 238 + portraitTabRowSpacing);
-    const cellY = gridTop + cellHeight / 2 + row * (cellHeight + cellGap);
+    const cellY = geometry.top + cellHeight / 2 + row * (cellHeight + cellGap);
 
     const borderColorByState: Readonly<Record<LevelCellState, string>> = {
       completed: themeColors.primary,
@@ -223,13 +317,18 @@ export class LevelSelectScene extends Phaser.Scene {
       cellX - cellWidth / 2 + 10,
       cellY - cellHeight / 2 + 6,
       `${levelIndexInWorld + 1}`,
-      { fontFamily, fontSize: '16px', fontStyle: 'bold', color: themeColors.textMuted },
+      {
+        fontFamily,
+        fontSize: `${byOrientation(16, portraitFontSizes.caption)}px`,
+        fontStyle: 'bold',
+        color: themeColors.textMuted,
+      },
     );
     const targetLabel = describeTargetLabel(level);
     const atomLabel = this.add
-      .text(cellX, cellY - 8, isLocked ? '?' : targetLabel, {
+      .text(cellX, cellY - cellHeight * 0.08, isLocked ? '?' : targetLabel, {
         fontFamily,
-        fontSize: '28px',
+        fontSize: `${byOrientation(28, portraitFontSizes.emphasis)}px`,
         fontStyle: 'bold',
         color: isLocked ? themeColors.textMuted : themeColors.textPrimary,
       })
@@ -238,9 +337,9 @@ export class LevelSelectScene extends Phaser.Scene {
     const earnedStars = progress.levelStarsById[level.id] ?? 0;
     const starRow = Array.from({ length: maximumStarsPerLevel }, (_, starIndex) =>
       this.add
-        .text(cellX + (starIndex - 1) * 26, cellY + 30, '★', {
+        .text(cellX + (starIndex - 1) * byOrientation(26, 30), cellY + cellHeight * 0.29, '★', {
           fontFamily,
-          fontSize: '24px',
+          fontSize: `${byOrientation(24, 28)}px`,
           color: starIndex < earnedStars ? themeColors.highlight : themeColors.border,
         })
         .setOrigin(0.5),
@@ -303,7 +402,7 @@ function placeTabsInGrid(tabs: readonly Button[]): void {
     const column = tabIndex % portraitTabColumns;
     const row = Math.floor(tabIndex / portraitTabColumns);
     const columnOffset = (column - (portraitTabColumns - 1) / 2) * (portraitTabWidth + tabGap);
-    tab.setPosition(getDesignCenter().x + columnOffset, tabRowY + row * portraitTabRowSpacing);
+    tab.setPosition(getDesignCenter().x + columnOffset, getTabRowY() + row * portraitTabRowSpacing);
   });
 }
 

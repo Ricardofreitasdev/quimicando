@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { campaignLevels, elementDefinitions } from '../content/contentRepository';
 import { SceneKeys, type AtomBuilderSceneData } from '../config/sceneKeys';
-import { fontFamily, themeColors } from '../config/theme';
+import { fontFamily, portraitFontSizes, portraitMetrics, themeColors } from '../config/theme';
 import { toCalendarDay } from '../domain/daily/calendarDay';
 import { getActiveStreak, isCompletedOn } from '../domain/daily/dailyStreak';
 import {
@@ -14,14 +14,31 @@ import { countTotalStars, findNextLevelIndex } from '../domain/progression/Playe
 import { translate } from '../services/i18n/i18n';
 import { saveService, soundService, toggleSoundMuted } from '../services/serviceRegistry';
 import { createButton } from '../ui/Button';
-import { byOrientation, getDesignCenter, getDesignSize, isPortraitLayout } from '../ui/layout';
+import {
+  byOrientation,
+  getDesignCenter,
+  getDesignSize,
+  getVisibleBounds,
+  isPortraitLayout,
+} from '../ui/layout';
 import { Mascot } from '../ui/mascot/Mascot';
 import { translateSkinName } from '../ui/mascot/skinNames';
 import { drawSceneBackground } from '../ui/SceneBackground';
+import { createTopBar, getTopBarBottom } from '../ui/TopBar';
 import { startCampaignLevel } from './campaignNavigation';
 
 const mascotPixelScale = 5;
 const mascotHitArea = { width: 35 * mascotPixelScale, height: 23 * mascotPixelScale };
+const portraitSecondaryButtonWidth = (portraitMetrics.contentWidth - portraitMetrics.gap * 2) / 3;
+
+/** Desafio, Fases e Álbum: em pé, três colunas iguais e altas. */
+function secondaryButtonSize(): { fontSize: number; minWidth: number; minHeight: number } {
+  return {
+    fontSize: byOrientation(28, portraitFontSizes.body),
+    minWidth: byOrientation(0, portraitSecondaryButtonWidth),
+    minHeight: byOrientation(0, 120),
+  };
+}
 
 export class MenuScene extends Phaser.Scene {
   private mascot!: Mascot;
@@ -34,22 +51,51 @@ export class MenuScene extends Phaser.Scene {
     const { x: centerX, y: centerY } = getDesignCenter();
 
     drawSceneBackground(this);
-    this.createTopButtons();
     if (isPortraitLayout()) {
-      this.createMascot(120, 200);
-      this.createTitle(centerX, 400);
-      this.createSubtitle(centerX, 480);
-      this.createProgressSummary(centerX, 545);
-      this.createPlayButton(centerX, 670);
-      this.createStackedSecondaryButtons(centerX, 830);
+      this.createPortraitMenu();
       return;
     }
+    this.createTopButtons();
     this.createMascot(centerX - 210, 115);
     this.createTitle(centerX, centerY - 110);
     this.createSubtitle(centerX, centerY - 40);
     this.createProgressSummary(centerX, centerY + 10);
     this.createPlayButton(centerX, centerY + 100);
     this.createSecondaryButtons(centerX, centerY + 220);
+  }
+
+  /**
+   * Celular em pé: Bóris em cima, título no meio e os botões no terço de baixo,
+   * perto do polegar. Jogar é o maior e fica na base.
+   */
+  private createPortraitMenu(): void {
+    const centerX = getDesignCenter().x;
+    const { bottom } = getVisibleBounds();
+    const contentTop = getTopBarBottom();
+    createTopBar(this, {
+      title: '',
+      optionItems: [
+        {
+          label: translate('menu.howToPlay'),
+          onSelect: () => this.scene.start(SceneKeys.ParticleIntro, {}),
+        },
+      ],
+    });
+    this.createMascot(110, contentTop + 120);
+
+    const playButtonY =
+      bottom - portraitMetrics.sideMargin - portraitMetrics.primaryButtonHeight / 2;
+    const secondaryRowY =
+      playButtonY - portraitMetrics.primaryButtonHeight / 2 - portraitMetrics.wideGap - 60;
+    this.createPlayButton(centerX, playButtonY);
+    this.createSecondaryButtonRow(centerX, secondaryRowY);
+    const dailyStatusY = secondaryRowY - 60 - portraitMetrics.wideGap;
+    this.createDailyStatus(centerX, dailyStatusY);
+
+    const titleBlockCenterY = (contentTop + 260 + dailyStatusY) / 2;
+    this.createTitle(centerX, titleBlockCenterY - 80);
+    this.createSubtitle(centerX, titleBlockCenterY + 5);
+    this.createProgressSummary(centerX, titleBlockCenterY + 70);
   }
 
   private createTopButtons(): void {
@@ -140,7 +186,7 @@ export class MenuScene extends Phaser.Scene {
     this.add
       .text(positionX, positionY, translate('menu.subtitle'), {
         fontFamily,
-        fontSize: '28px',
+        fontSize: `${byOrientation(28, portraitFontSizes.body)}px`,
         color: themeColors.textMuted,
         align: 'center',
         wordWrap: { width: byOrientation(1100, 620) },
@@ -159,7 +205,11 @@ export class MenuScene extends Phaser.Scene {
           discovered: progress.discoveredElementSymbols.length,
           total: elementDefinitions.length,
         }),
-        { fontFamily, fontSize: '24px', color: themeColors.highlight },
+        {
+          fontFamily,
+          fontSize: `${byOrientation(24, portraitFontSizes.body)}px`,
+          color: themeColors.highlight,
+        },
       )
       .setOrigin(0.5);
   }
@@ -168,13 +218,16 @@ export class MenuScene extends Phaser.Scene {
     const playButton = createButton(this, positionX, positionY, {
       label: translate('menu.play'),
       variant: 'accent',
-      fontSize: 44,
+      fontSize: byOrientation(44, portraitFontSizes.title),
+      minWidth: byOrientation(0, portraitMetrics.contentWidth),
+      minHeight: byOrientation(0, portraitMetrics.primaryButtonHeight),
       onClick: () => this.startNextLevel(),
     });
 
     this.tweens.add({
       targets: playButton,
-      scale: 1.08,
+      // Em pé o botão ocupa a largura toda: pulsa menos para não sair da tela.
+      scale: byOrientation(1.08, 1.04),
       duration: 700,
       yoyo: true,
       repeat: -1,
@@ -190,31 +243,28 @@ export class MenuScene extends Phaser.Scene {
     this.createDailyStatus(centerX, positionY + 55);
   }
 
-  /** Retrato: os botões ficam um embaixo do outro, com a mesma largura. */
-  private createStackedSecondaryButtons(centerX: number, topY: number): void {
-    const rowSpacing = 115;
-    this.createDailyButton(centerX, topY);
-    this.createDailyStatus(centerX, topY + 55);
-    this.createLevelsButton(centerX, topY + rowSpacing + 30);
-    this.createAlbumButton(centerX, topY + rowSpacing * 2 + 30);
+  /** Retrato: desafio, fases e álbum lado a lado, em três colunas iguais. */
+  private createSecondaryButtonRow(centerX: number, positionY: number): void {
+    const columnSpacing = portraitSecondaryButtonWidth + portraitMetrics.gap;
+    this.createDailyButton(centerX - columnSpacing, positionY);
+    this.createLevelsButton(centerX, positionY);
+    this.createAlbumButton(centerX + columnSpacing, positionY);
   }
 
   private createLevelsButton(positionX: number, positionY: number): void {
     createButton(this, positionX, positionY, {
       label: translate('menu.levels'),
       variant: 'primary',
-      fontSize: 28,
-      minWidth: byOrientation(0, 360),
+      ...secondaryButtonSize(),
       onClick: () => this.scene.start(SceneKeys.LevelSelect),
     });
   }
 
   private createDailyButton(positionX: number, positionY: number): void {
     createButton(this, positionX, positionY, {
-      label: translate('menu.daily'),
+      label: byOrientation(translate('menu.daily'), translate('menu.dailyShort')),
       variant: 'success',
-      fontSize: 28,
-      minWidth: byOrientation(0, 360),
+      ...secondaryButtonSize(),
       onClick: () => {
         const sceneData: AtomBuilderSceneData = { mode: 'daily' };
         this.scene.start(SceneKeys.AtomBuilder, sceneData);
@@ -226,8 +276,7 @@ export class MenuScene extends Phaser.Scene {
     createButton(this, positionX, positionY, {
       label: translate('menu.album'),
       variant: 'primary',
-      fontSize: 28,
-      minWidth: byOrientation(0, 360),
+      ...secondaryButtonSize(),
       onClick: () => this.scene.start(SceneKeys.Album),
     });
   }
@@ -236,7 +285,7 @@ export class MenuScene extends Phaser.Scene {
     this.add
       .text(positionX, positionY, this.describeDailyStatus(), {
         fontFamily,
-        fontSize: '18px',
+        fontSize: `${byOrientation(18, portraitFontSizes.caption)}px`,
         fontStyle: 'bold',
         color: themeColors.success,
       })

@@ -363,5 +363,6 @@
   "leave.confirm": "Leave level",
   "leave.cancel": "Keep playing",
   "options.help": "Level help",
-  "options.levels": "See levels"
+  "options.levels": "See levels",
+  "menu.dailyShort": "Daily\nchallenge"
 }

@@ -8,6 +8,8 @@ export interface ElementTileOptions {
   readonly atomicNumber?: number;
   readonly name?: string;
   readonly isDimmed?: boolean;
+  /** Peças pequenas no celular: o número atômico não fica menor que isto. */
+  readonly minimumNumberFontSize?: number;
 }
 
 const dimmedAlpha = 0.35;
@@ -42,7 +44,7 @@ export function createElementTile(
     tile.add(
       scene.add.text(-halfSize + size * 0.07, -halfSize + size * 0.05, `${options.atomicNumber}`, {
         fontFamily,
-        fontSize: `${Math.round(size * 0.17)}px`,
+        fontSize: `${Math.max(Math.round(size * 0.17), options.minimumNumberFontSize ?? 0)}px`,
         color: themeColors.textPrimary,
       }),
     );

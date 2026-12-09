@@ -14,14 +14,57 @@ export interface ParticleDispenserOptions {
   readonly dropTarget: DropTarget;
   readonly onAdd: () => void;
   readonly onRemove: () => void;
+  /**
+   * row: fonte, nome e − numa linha (paisagem). column: compacto para três colunas
+   * lado a lado no celular em pé, com textos maiores.
+   */
+  readonly arrangement?: DispenserArrangement;
 }
+
+export type DispenserArrangement = 'row' | 'column';
+
+interface DispenserGeometry {
+  readonly source: ScreenPoint;
+  readonly sourceRadius: number;
+  readonly removeButton: ScreenPoint;
+  readonly label: ScreenPoint & { readonly originX: number };
+  readonly count: ScreenPoint & { readonly originX: number };
+  readonly labelFontSize: number;
+  readonly countFontSize: number;
+  readonly removeFontSize: number;
+  readonly removePaddingX: number;
+}
+
+const geometryByArrangement: Readonly<Record<DispenserArrangement, DispenserGeometry>> = {
+  row: {
+    source: { x: -100, y: 0 },
+    sourceRadius: 32,
+    removeButton: { x: 110, y: 0 },
+    label: { x: -48, y: -14, originX: 0 },
+    count: { x: -48, y: 14, originX: 0 },
+    labelFontSize: 22,
+    countFontSize: 22,
+    removeFontSize: 32,
+    removePaddingX: 14,
+  },
+  column: {
+    source: { x: -40, y: -10 },
+    sourceRadius: 40,
+    removeButton: { x: 58, y: 28 },
+    label: { x: -40, y: 54, originX: 0.5 },
+    count: { x: 58, y: -36, originX: 0.5 },
+    labelFontSize: 24,
+    countFontSize: 32,
+    removeFontSize: 40,
+    removePaddingX: 20,
+  },
+};
 
 export interface ScreenPoint {
   readonly x: number;
   readonly y: number;
 }
 
-const dispenserRadius = 32;
 const draggedParticleRadius = 22;
 /** A partícula arrastada fica acima do dedo, para o jogador vê-la. */
 const draggedParticleOffsetY = -70;
@@ -31,8 +74,6 @@ const tapDistanceThreshold = 24;
 const touchAreaSize = 100;
 const flyToAtomMilliseconds = 140;
 const returnToSourceMilliseconds = 200;
-const sourceOffsetX = -100;
-const removeButtonOffsetX = 110;
 const dimmedAlpha = 0.45;
 /** Segurar o dedo repete a ação, cada vez mais rápido. */
 const holdDelayMilliseconds = 380;
@@ -48,6 +89,7 @@ export class ParticleDispenser extends Phaser.GameObjects.Container {
   private readonly countText: Phaser.GameObjects.Text;
   private readonly highlightRing: Phaser.GameObjects.Arc;
   private readonly options: ParticleDispenserOptions;
+  private readonly geometry: DispenserGeometry;
   private highlightTween?: Phaser.Tweens.Tween;
   private repeatTimer?: Phaser.Time.TimerEvent;
   private isEnabled = true;
@@ -60,30 +102,26 @@ export class ParticleDispenser extends Phaser.GameObjects.Container {
   ) {
     super(scene, positionX, positionY);
     this.options = options;
+    this.geometry = geometryByArrangement[options.arrangement ?? 'row'];
+    const { source, sourceRadius, removeButton: removePoint, label, count } = this.geometry;
     const particleColor = toColorNumber(options.appearance.color);
 
     this.highlightRing = scene.add
-      .circle(sourceOffsetX, 0, dispenserRadius + 10)
+      .circle(source.x, source.y, sourceRadius + 10)
       .setStrokeStyle(4, toColorNumber(themeColors.success))
       .setVisible(false);
 
-    const particleGlow = scene.add.circle(
-      sourceOffsetX,
-      0,
-      dispenserRadius + 6,
-      particleColor,
-      0.2,
-    );
+    const particleGlow = scene.add.circle(source.x, source.y, sourceRadius + 6, particleColor, 0.2);
     const particleSource = scene.add
-      .circle(sourceOffsetX, 0, dispenserRadius, particleColor)
+      .circle(source.x, source.y, sourceRadius, particleColor)
       .setStrokeStyle(3, 0xffffff, 0.7);
     const sourceTouchArea = scene.add
-      .zone(sourceOffsetX, 0, touchAreaSize, touchAreaSize)
+      .zone(source.x, source.y, touchAreaSize, touchAreaSize)
       .setInteractive({ useHandCursor: true });
     sourceTouchArea.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.startDrag(pointer));
 
     const chargeSymbolText = scene.add
-      .text(sourceOffsetX, 0, options.appearance.chargeSymbol, {
+      .text(source.x, source.y, options.appearance.chargeSymbol, {
         fontFamily,
         fontSize: '30px',
         fontStyle: 'bold',
@@ -92,30 +130,35 @@ export class ParticleDispenser extends Phaser.GameObjects.Container {
       .setOrigin(0.5);
 
     const labelText = scene.add
-      .text(-48, -14, options.label, {
+      .text(label.x, label.y, options.label, {
         fontFamily,
-        fontSize: '22px',
+        fontSize: `${this.geometry.labelFontSize}px`,
         fontStyle: 'bold',
         color: options.appearance.color,
       })
-      .setOrigin(0, 0.5);
+      .setOrigin(label.originX, 0.5);
 
     this.countText = scene.add
-      .text(-48, 14, '× 0', { fontFamily, fontSize: '22px', color: themeColors.textPrimary })
-      .setOrigin(0, 0.5);
+      .text(count.x, count.y, '× 0', {
+        fontFamily,
+        fontSize: `${this.geometry.countFontSize}px`,
+        fontStyle: 'bold',
+        color: themeColors.textPrimary,
+      })
+      .setOrigin(count.originX, 0.5);
 
     const removeButton = scene.add
-      .text(removeButtonOffsetX, 0, '−', {
+      .text(removePoint.x, removePoint.y, '−', {
         fontFamily,
-        fontSize: '32px',
+        fontSize: `${this.geometry.removeFontSize}px`,
         fontStyle: 'bold',
         color: themeColors.textPrimary,
         backgroundColor: themeColors.border,
-        padding: { x: 14, y: 0 },
+        padding: { x: this.geometry.removePaddingX, y: 0 },
       })
       .setOrigin(0.5);
     const removeTouchArea = scene.add
-      .zone(removeButtonOffsetX, 0, touchAreaSize, touchAreaSize)
+      .zone(removePoint.x, removePoint.y, touchAreaSize, touchAreaSize)
       .setInteractive({ useHandCursor: true });
     removeTouchArea.on('pointerdown', () => {
       if (!this.isEnabled) {
@@ -142,11 +185,11 @@ export class ParticleDispenser extends Phaser.GameObjects.Container {
   }
 
   getSourcePoint(): ScreenPoint {
-    return { x: this.x + sourceOffsetX, y: this.y };
+    return { x: this.x + this.geometry.source.x, y: this.y + this.geometry.source.y };
   }
 
   getRemoveButtonPoint(): ScreenPoint {
-    return { x: this.x + removeButtonOffsetX, y: this.y };
+    return { x: this.x + this.geometry.removeButton.x, y: this.y + this.geometry.removeButton.y };
   }
 
   setCount(particleCount: number): void {
@@ -164,12 +207,17 @@ export class ParticleDispenser extends Phaser.GameObjects.Container {
   showCountChange(delta: number): void {
     const changeLabel = delta > 0 ? `+${delta}` : `−${Math.abs(delta)}`;
     const floatingText = this.scene.add
-      .text(this.x + 40, this.y + 14, changeLabel, {
-        fontFamily,
-        fontSize: '22px',
-        fontStyle: 'bold',
-        color: delta > 0 ? this.options.appearance.color : themeColors.textMuted,
-      })
+      .text(
+        this.x + this.countText.x + this.countText.width * (1 - this.countText.originX) + 8,
+        this.y + this.countText.y,
+        changeLabel,
+        {
+          fontFamily,
+          fontSize: `${this.geometry.labelFontSize}px`,
+          fontStyle: 'bold',
+          color: delta > 0 ? this.options.appearance.color : themeColors.textMuted,
+        },
+      )
       .setOrigin(0, 0.5)
       .setDepth(50);
     this.scene.tweens.add({

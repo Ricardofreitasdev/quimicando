@@ -19,8 +19,18 @@ type NucleonKind = 'proton' | 'neutron';
 export class AtomView extends Phaser.GameObjects.Container {
   private readonly nucleusGraphics: Phaser.GameObjects.Graphics;
   private shellContainers: Phaser.GameObjects.Container[] = [];
+  private baseScale = 1;
 
-  constructor(scene: Phaser.Scene, positionX: number, positionY: number) {
+  /**
+   * @param maximumRadius espaço disponível: átomos com mais camadas encolhem para caber
+   * (celular em pé com tela baixa). Sem valor: sempre no tamanho natural.
+   */
+  constructor(
+    scene: Phaser.Scene,
+    positionX: number,
+    positionY: number,
+    private readonly maximumRadius = Number.POSITIVE_INFINITY,
+  ) {
     super(scene, positionX, positionY);
     this.nucleusGraphics = scene.add.graphics();
     this.add(this.nucleusGraphics);
@@ -33,13 +43,14 @@ export class AtomView extends Phaser.GameObjects.Container {
 
   render(composition: AtomComposition): void {
     this.drawNucleus(composition.protonCount, composition.neutronCount);
-    this.rebuildElectronShells(composition.electronCount);
+    const visibleShellCount = this.rebuildElectronShells(composition.electronCount);
+    this.fitInsideMaximumRadius(visibleShellCount);
   }
 
   playPulse(): void {
     this.scene.tweens.add({
       targets: this,
-      scale: 1.08,
+      scale: this.baseScale * 1.08,
       duration: 110,
       yoyo: true,
       ease: 'Quad.easeOut',
@@ -64,7 +75,14 @@ export class AtomView extends Phaser.GameObjects.Container {
     });
   }
 
-  private rebuildElectronShells(electronCount: number): void {
+  private fitInsideMaximumRadius(visibleShellCount: number): void {
+    const outerRadius = AtomView.getShellRadius(visibleShellCount - 1) + electronGlowRadius;
+    this.baseScale = Math.min(1, this.maximumRadius / outerRadius);
+    this.setScale(this.baseScale);
+  }
+
+  /** Recria as camadas de elétrons e devolve quantas aparecem. */
+  private rebuildElectronShells(electronCount: number): number {
     for (const shellContainer of this.shellContainers) {
       this.scene.tweens.killTweensOf(shellContainer);
       shellContainer.destroy();
@@ -76,6 +94,7 @@ export class AtomView extends Phaser.GameObjects.Container {
     this.shellContainers = Array.from({ length: visibleShellCount }, (_, shellIndex) =>
       this.createShell(shellIndex, electronsPerShell[shellIndex] ?? 0),
     );
+    return visibleShellCount;
   }
 
   private createShell(shellIndex: number, electronsInShell: number): Phaser.GameObjects.Container {

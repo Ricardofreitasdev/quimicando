@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { fontFamily, themeColors, toColorNumber } from '../config/theme';
+import { fontFamily, portraitFontSizes, themeColors, toColorNumber } from '../config/theme';
+import { byOrientation } from './layout';
 
 const horizontalPadding = 16;
 const verticalPadding = 10;
@@ -17,7 +18,7 @@ export class SpeechBubble extends Phaser.GameObjects.Container {
     this.messageText = scene.add
       .text(tailWidth + horizontalPadding, 0, '', {
         fontFamily,
-        fontSize: '20px',
+        fontSize: `${byOrientation(20, portraitFontSizes.body)}px`,
         fontStyle: '700',
         color: themeColors.textPrimary,
         wordWrap: { width: maximumWidth - tailWidth - horizontalPadding * 2 },

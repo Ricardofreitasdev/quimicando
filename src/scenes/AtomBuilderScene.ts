@@ -6,7 +6,14 @@ import {
   getElementBySymbol,
 } from '../content/contentRepository';
 import { SceneKeys, type AtomBuilderSceneData } from '../config/sceneKeys';
-import { fontFamily, textureKeys, themeColors, toColorNumber } from '../config/theme';
+import {
+  fontFamily,
+  portraitFontSizes,
+  portraitMetrics,
+  textureKeys,
+  themeColors,
+  toColorNumber,
+} from '../config/theme';
 import {
   getAtomicNumber,
   getElectricCharge,
@@ -48,13 +55,15 @@ import { createIsotopeNotation } from '../ui/IsotopeNotation';
 import { showLevelResultPanel, type LevelResultPanelOptions } from '../ui/LevelResultPanel';
 import { LessonSequence } from '../ui/lessons/LessonSequence';
 import { Mascot } from '../ui/mascot/Mascot';
+import { showConfirmDialog } from '../ui/ConfirmDialog';
 import { MissionPanel } from '../ui/MissionPanel';
 import { createPanel } from '../ui/Panel';
 import { ParticleDispenser } from '../ui/ParticleDispenser';
 import { nameParticleCount, particleAppearances } from '../ui/particleAppearance';
 import { drawSceneBackground } from '../ui/SceneBackground';
-import { byOrientation } from '../ui/layout';
+import { getVisibleBounds, isPortraitLayout } from '../ui/layout';
 import { StepGuide } from '../ui/StepGuide';
+import { createTopBar, getTopBarBottom } from '../ui/TopBar';
 import {
   describeCampaignPosition,
   describeUnlockedWorld,
@@ -63,7 +72,7 @@ import {
 } from './campaignNavigation';
 
 const maximumParticlesOfEachKind = 30;
-const atomDropRadius = 230;
+const landscapeAtomDropRadius = 230;
 const resultPanelDelayMilliseconds = 900;
 
 interface ScreenPosition {
@@ -73,6 +82,8 @@ interface ScreenPosition {
 
 /** Onde cada bloco da fase fica; o cartão do alvo é a referência dos textos dele. */
 interface AtomBuilderLayout {
+  /** Celular em pé: barra superior, cartões maiores e barra de ação na base. */
+  readonly isPortrait: boolean;
   readonly soundButtonX: number;
   readonly helpButtonX: number;
   readonly menuButtonX: number;
@@ -84,14 +95,20 @@ interface AtomBuilderLayout {
   readonly missionPanel: ScreenPosition;
   readonly readout: ScreenPosition & { readonly width: number; readonly isSingleRow: boolean };
   readonly atomCenter: ScreenPosition;
+  /** Espaço para o átomo: os maiores encolhem para caber. */
+  readonly atomMaximumRadius: number;
+  readonly atomDropRadius: number;
   readonly modelNote: ScreenPosition;
   readonly dispenserPanel: ScreenPosition & { readonly width: number; readonly height: number };
   readonly dragHint: ScreenPosition;
   readonly dispensers: Readonly<Record<ParticleCountKey, ScreenPosition>>;
-  readonly confirmButton: ScreenPosition;
+  readonly confirmButton: ScreenPosition & { readonly minWidth: number };
+  /** Botão "?" ao lado do Confirmar (só no celular em pé). */
+  readonly helpButton?: ScreenPosition;
 }
 
 const landscapeLayout: AtomBuilderLayout = {
+  isPortrait: false,
   soundButtonX: 975,
   helpButtonX: 1095,
   menuButtonX: 1200,
@@ -103,6 +120,8 @@ const landscapeLayout: AtomBuilderLayout = {
   missionPanel: { x: 190, y: 325 },
   readout: { x: 190, y: 580, width: 330, isSingleRow: false },
   atomCenter: { x: 640, y: 410 },
+  atomMaximumRadius: Number.POSITIVE_INFINITY,
+  atomDropRadius: landscapeAtomDropRadius,
   modelNote: { x: 640, y: 648 },
   dispenserPanel: { x: 1080, y: 340, width: 340, height: 380 },
   dragHint: { x: 1080, y: 175 },
@@ -111,32 +130,79 @@ const landscapeLayout: AtomBuilderLayout = {
     neutronCount: { x: 1080, y: 340 },
     electronCount: { x: 1080, y: 440 },
   },
-  confirmButton: { x: 1080, y: 590 },
+  confirmButton: { x: 1080, y: 590, minWidth: 0 },
 };
 
-/** Celular em pé: alvo e partículas lado a lado em cima, átomo no meio, botões embaixo. */
-const portraitLayout: AtomBuilderLayout = {
-  soundButtonX: 425,
-  helpButtonX: 530,
-  menuButtonX: 635,
-  mission: { x: 360, y: 108 },
-  missionFontSize: 30,
-  mascot: { x: 60, y: 185 },
-  mascotBubbleWidth: 560,
-  targetPanel: { x: 185, y: 360 },
-  missionPanel: { x: 535, y: 245 },
-  readout: { x: 360, y: 520, width: 690, isSingleRow: true },
-  atomCenter: { x: 360, y: 800 },
-  modelNote: { x: 360, y: 1262 },
-  dispenserPanel: { x: 360, y: 1135, width: 700, height: 210 },
-  dragHint: { x: 360, y: 575 },
-  dispensers: {
-    protonCount: { x: 190, y: 1085 },
-    neutronCount: { x: 190, y: 1185 },
-    electronCount: { x: 535, y: 1085 },
-  },
-  confirmButton: { x: 535, y: 1185 },
-};
+const portraitMascotStripHeight = 140;
+const portraitTargetCardWidth = 300;
+const portraitCardHeight = 220;
+const portraitReadoutHeight = 56;
+/** Dispensador em coluna: do topo do número à base do nome, em volta do centro. */
+const portraitDispenserExtent = { above: 76, below: 70 };
+
+/**
+ * Celular em pé, de cima para baixo: barra superior, Bóris, alvo e missão lado a lado,
+ * painel ao vivo (só nas primeiras fases), átomo no espaço que sobra e, perto do
+ * polegar, as três fontes de partícula e o Confirmar.
+ */
+function createPortraitLayout(showsLiveReadout: boolean): AtomBuilderLayout {
+  const { bottom } = getVisibleBounds();
+  const { sideMargin, gap, wideGap, primaryButtonHeight, touchTargetMinimum, contentWidth } =
+    portraitMetrics;
+  const designWidth = sideMargin * 2 + contentWidth;
+  const contentTop = getTopBarBottom();
+
+  const confirmY = bottom - wideGap - primaryButtonHeight / 2;
+  const dispenserY = confirmY - primaryButtonHeight / 2 - gap - portraitDispenserExtent.below;
+  const cardsTop = contentTop + portraitMascotStripHeight;
+  const cardsBottom = cardsTop + portraitCardHeight;
+  const readoutY = cardsBottom + gap + portraitReadoutHeight / 2;
+  const atomTop = showsLiveReadout ? readoutY + portraitReadoutHeight / 2 + gap : cardsBottom + gap;
+  const atomBottom = dispenserY - portraitDispenserExtent.above - gap;
+  const atomCenterY = (atomTop + atomBottom) / 2;
+  const missionPanelWidth = contentWidth - portraitTargetCardWidth - gap;
+  const columnSpacing = (contentWidth - gap * 2) / 3 + gap;
+  const helpButtonX = sideMargin + touchTargetMinimum / 2;
+  const confirmLeft = sideMargin + touchTargetMinimum + gap;
+  const confirmRight = designWidth - sideMargin;
+
+  return {
+    isPortrait: true,
+    soundButtonX: 0,
+    helpButtonX: 0,
+    menuButtonX: 0,
+    mission: { x: 0, y: 0 },
+    missionFontSize: portraitFontSizes.emphasis,
+    mascot: { x: 60, y: contentTop + portraitMascotStripHeight / 2 },
+    mascotBubbleWidth: 580,
+    targetPanel: { x: sideMargin + portraitTargetCardWidth / 2, y: cardsTop },
+    missionPanel: { x: designWidth - sideMargin - missionPanelWidth / 2, y: cardsTop },
+    readout: { x: designWidth / 2, y: readoutY, width: contentWidth, isSingleRow: true },
+    atomCenter: { x: designWidth / 2, y: atomCenterY },
+    atomMaximumRadius: (atomBottom - atomTop) / 2,
+    // Soltar em qualquer lugar entre os cartões e as fontes conta.
+    atomDropRadius: Math.max(atomBottom - atomCenterY, atomCenterY - atomTop) + gap,
+    modelNote: { x: designWidth - sideMargin, y: atomBottom },
+    dispenserPanel: {
+      x: designWidth / 2,
+      y: dispenserY + (portraitDispenserExtent.below - portraitDispenserExtent.above) / 2,
+      width: contentWidth + gap,
+      height: portraitDispenserExtent.above + portraitDispenserExtent.below + gap,
+    },
+    dragHint: { x: 0, y: 0 },
+    dispensers: {
+      protonCount: { x: designWidth / 2 - columnSpacing, y: dispenserY },
+      neutronCount: { x: designWidth / 2, y: dispenserY },
+      electronCount: { x: designWidth / 2 + columnSpacing, y: dispenserY },
+    },
+    confirmButton: {
+      x: (confirmLeft + confirmRight) / 2,
+      y: confirmY,
+      minWidth: confirmRight - confirmLeft,
+    },
+    helpButton: { x: helpButtonX, y: confirmY },
+  };
+}
 const cheerKeys = ['mascot.cheer.first', 'mascot.cheer.second', 'mascot.cheer.third'] as const;
 const tileOpeningKeys = [
   'mascot.levelStart.tile.first',
@@ -232,10 +298,17 @@ export class AtomBuilderScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.layout = byOrientation(landscapeLayout, portraitLayout);
+    this.layout = isPortraitLayout()
+      ? createPortraitLayout(this.level.showLiveReadout)
+      : landscapeLayout;
     drawSceneBackground(this);
-    this.createHeader();
-    this.createTargetPanel();
+    if (this.layout.isPortrait) {
+      this.createPortraitHeader();
+      this.createPortraitTargetPanel();
+    } else {
+      this.createHeader();
+      this.createTargetPanel();
+    }
     this.missionPanel = new MissionPanel(
       this,
       this.layout.missionPanel.x,
@@ -243,6 +316,7 @@ export class AtomBuilderScene extends Phaser.Scene {
       this.level.guidance,
       this.targetComposition,
       this.isIon,
+      this.layout.isPortrait ? 'large' : 'regular',
     );
     this.createReadoutPanel();
     this.createAtomArea();
@@ -295,13 +369,45 @@ export class AtomBuilderScene extends Phaser.Scene {
     }
   }
 
-  private createHeader(): void {
-    const headerTitle = this.isDailyChallenge
+  private describeHeaderTitle(): string {
+    return this.isDailyChallenge
       ? translate('level.dailyTitle')
       : describeCampaignPosition(this.levelIndex);
-    this.add.text(byOrientation(30, 22), 22, headerTitle, {
+  }
+
+  /** Em pé: voltar (com confirmação), posição da fase e "⋯" com som e ajuda. */
+  private createPortraitHeader(): void {
+    createTopBar(this, {
+      title: this.describeHeaderTitle(),
+      titleColor: this.isDailyChallenge ? themeColors.accent : themeColors.textMuted,
+      onBack: () => this.leaveLevel(),
+      optionItems: [
+        { label: translate('options.help'), onSelect: () => this.openRecipeReminder() },
+      ],
+    });
+  }
+
+  /** Sair no meio da montagem pede confirmação: o que foi montado se perde. */
+  private leaveLevel(): void {
+    const hasStartedBuilding = particleBuildOrder.some(
+      (particleKey) => this.currentComposition[particleKey] > 0,
+    );
+    if (this.isLevelFinished || !hasStartedBuilding) {
+      this.scene.start(SceneKeys.Menu);
+      return;
+    }
+    showConfirmDialog(this, {
+      message: translate('leave.message'),
+      confirmLabel: translate('leave.confirm'),
+      cancelLabel: translate('leave.cancel'),
+      onConfirm: () => this.scene.start(SceneKeys.Menu),
+    });
+  }
+
+  private createHeader(): void {
+    this.add.text(30, 22, this.describeHeaderTitle(), {
       fontFamily,
-      fontSize: byOrientation('22px', '20px'),
+      fontSize: '22px',
       fontStyle: 'bold',
       color: this.isDailyChallenge ? themeColors.accent : themeColors.textMuted,
     });
@@ -313,7 +419,7 @@ export class AtomBuilderScene extends Phaser.Scene {
         fontStyle: 'bold',
         color: themeColors.primary,
         align: 'center',
-        wordWrap: { width: byOrientation(620, 680) },
+        wordWrap: { width: 620 },
         // Margem para o brilho não ser cortado em retângulo.
         padding: { x: 32, y: 32 },
       })
@@ -418,6 +524,90 @@ export class AtomBuilderScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Em pé: cartão do alvo compacto e com letras maiores. De cima para baixo:
+   * "alvo", a peça do elemento (ou a notação), A, a carga do íon e a dica.
+   */
+  private createPortraitTargetPanel(): void {
+    const centerX = this.layout.targetPanel.x;
+    const top = this.layout.targetPanel.y;
+    const showsFormulaHint = this.level.guidance !== 'none';
+    createPanel(
+      this,
+      centerX,
+      top + portraitCardHeight / 2,
+      portraitTargetCardWidth,
+      portraitCardHeight,
+      {
+        borderColor: themeColors.primary,
+      },
+    );
+    this.add
+      .text(centerX, top + 22, translate('mission.targetLabel'), {
+        fontFamily,
+        fontSize: '22px',
+        fontStyle: 'bold',
+        color: themeColors.textMuted,
+      })
+      .setOrigin(0.5);
+
+    const addLine = (text: string, positionY: number, color: string, fontSize: number): void => {
+      this.add
+        .text(centerX, positionY, text, {
+          fontFamily,
+          fontSize: `${fontSize}px`,
+          fontStyle: 'bold',
+          color,
+          align: 'center',
+          wordWrap: { width: portraitTargetCardWidth - 24 },
+        })
+        .setOrigin(0.5);
+    };
+
+    if (this.level.presentation === 'notation') {
+      createIsotopeNotation(this, centerX, top + 104, {
+        symbol: this.targetElement.symbol,
+        massNumber: this.level.targetMassNumber,
+        atomicNumber: this.targetElement.atomicNumber,
+        fontSize: 76,
+        charge: this.targetCharge,
+      });
+      if (showsFormulaHint) {
+        addLine(translate('level.notationHint'), top + 186, themeColors.textMuted, 20);
+      }
+      return;
+    }
+
+    createElementTile(this, centerX, top + 90, {
+      size: 92,
+      symbol: this.targetElement.symbol,
+      atomicNumber: this.targetElement.atomicNumber,
+      name: localize(this.targetElement.name),
+      accentColor: themeColors.primary,
+    });
+    const massNumberText = translate('level.massNumber', {
+      massNumber: this.level.targetMassNumber,
+    });
+    if (this.isIon) {
+      const ionKind = classifyIon(this.targetCharge) === 'cation' ? 'cation' : 'anion';
+      addLine(`A = ${this.level.targetMassNumber}`, top + 158, themeColors.highlight, 26);
+      addLine(
+        translate('level.ionCharge', {
+          charge: formatCharge(this.targetCharge),
+          kind: translate(`ion.kind.${ionKind}`),
+        }),
+        top + 192,
+        themeColors.accent,
+        24,
+      );
+      return;
+    }
+    addLine(massNumberText, top + 158, themeColors.highlight, 24);
+    if (showsFormulaHint) {
+      addLine(translate('level.massNumberHint'), top + 194, themeColors.textMuted, 20);
+    }
+  }
+
   /** Íon no cartão: elemento, A e a carga (com cátion ou ânion por extenso). */
   private createIonTileTarget(showsFormulaHint: boolean): void {
     createElementTile(this, this.layout.targetPanel.x, this.targetY(162), {
@@ -470,7 +660,38 @@ export class AtomBuilderScene extends Phaser.Scene {
       .setOrigin(0.5);
   }
 
+  /** Em pé: faixa única com o elemento formado e os números (some nas fases sem painel). */
+  private createPortraitReadout(): void {
+    if (!this.level.showLiveReadout) {
+      return;
+    }
+    const readout = this.layout.readout;
+    const left = readout.x - readout.width / 2;
+    const right = readout.x + readout.width / 2;
+    // Sem o título "Você montou": o nome que muda a cada partícula já diz que é ao vivo.
+    createPanel(this, readout.x, readout.y, readout.width, portraitReadoutHeight);
+    this.readoutElementText = this.add
+      .text(left + 20, readout.y, '', {
+        fontFamily,
+        fontSize: `${portraitFontSizes.body}px`,
+        fontStyle: 'bold',
+        color: themeColors.primary,
+      })
+      .setOrigin(0, 0.5);
+    this.readoutValuesText = this.add
+      .text(right - 20, readout.y, '', {
+        fontFamily,
+        fontSize: `${portraitFontSizes.caption}px`,
+        color: themeColors.textPrimary,
+      })
+      .setOrigin(1, 0.5);
+  }
+
   private createReadoutPanel(): void {
+    if (this.layout.isPortrait) {
+      this.createPortraitReadout();
+      return;
+    }
     const readout = this.layout.readout;
     createPanel(this, readout.x, readout.y, readout.width, readout.isSingleRow ? 70 : 120);
 
@@ -522,15 +743,15 @@ export class AtomBuilderScene extends Phaser.Scene {
     const atomCenter = this.layout.atomCenter;
     this.add.circle(atomCenter.x, atomCenter.y, 120, glowColor, 0.04);
     this.add.circle(atomCenter.x, atomCenter.y, 70, glowColor, 0.05);
-    this.atomView = new AtomView(this, atomCenter.x, atomCenter.y);
+    this.atomView = new AtomView(this, atomCenter.x, atomCenter.y, this.layout.atomMaximumRadius);
     this.add
       .text(this.layout.modelNote.x, this.layout.modelNote.y, translate('level.modelNote'), {
         fontFamily,
-        fontSize: '15px',
+        fontSize: this.layout.isPortrait ? `${portraitFontSizes.caption - 4}px` : '15px',
         fontStyle: 'italic',
         color: themeColors.textMuted,
       })
-      .setOrigin(0.5);
+      .setOrigin(this.layout.isPortrait ? 1 : 0.5, this.layout.isPortrait ? 1 : 0.5);
   }
 
   private createDispensers(): void {
@@ -542,15 +763,22 @@ export class AtomBuilderScene extends Phaser.Scene {
       dispenserPanel.width,
       dispenserPanel.height,
     );
-    this.add
-      .text(dragHint.x, dragHint.y, translate('level.dragHint'), {
-        fontFamily,
-        fontSize: '17px',
-        color: themeColors.textMuted,
-      })
-      .setOrigin(0.5);
+    // Em pé, o Bóris e o tutorial explicam o gesto; não sobra espaço para a dica.
+    if (!this.layout.isPortrait) {
+      this.add
+        .text(dragHint.x, dragHint.y, translate('level.dragHint'), {
+          fontFamily,
+          fontSize: '17px',
+          color: themeColors.textMuted,
+        })
+        .setOrigin(0.5);
+    }
 
-    const dropTarget = { positionX: atomCenter.x, positionY: atomCenter.y, radius: atomDropRadius };
+    const dropTarget = {
+      positionX: atomCenter.x,
+      positionY: atomCenter.y,
+      radius: this.layout.atomDropRadius,
+    };
     const createDispenser = (particleKey: ParticleCountKey): ParticleDispenser => {
       const appearance = particleAppearances[particleKey];
       const position = this.layout.dispensers[particleKey];
@@ -558,6 +786,7 @@ export class AtomBuilderScene extends Phaser.Scene {
         label: translate(appearance.nameKey),
         appearance,
         dropTarget,
+        arrangement: this.layout.isPortrait ? 'column' : 'row',
         onAdd: () => this.changeParticleCount(particleKey, 1),
         onRemove: () => this.changeParticleCount(particleKey, -1),
       });
@@ -578,10 +807,23 @@ export class AtomBuilderScene extends Phaser.Scene {
       {
         label: translate('level.confirm'),
         variant: 'success',
-        fontSize: 34,
+        fontSize: this.layout.isPortrait ? portraitFontSizes.emphasis : 34,
+        minWidth: this.layout.confirmButton.minWidth,
+        minHeight: this.layout.isPortrait ? portraitMetrics.primaryButtonHeight : 0,
         onClick: () => this.confirmAttempt(),
       },
     );
+    const helpButton = this.layout.helpButton;
+    if (helpButton !== undefined) {
+      createButton(this, helpButton.x, helpButton.y, {
+        label: '?',
+        variant: 'secondary',
+        fontSize: portraitFontSizes.emphasis,
+        minWidth: portraitMetrics.touchTargetMinimum,
+        minHeight: portraitMetrics.primaryButtonHeight,
+        onClick: () => this.openRecipeReminder(),
+      });
+    }
   }
 
   /** O mascote é a voz do jogo: fala a introdução e, no tutorial, cada passo. */

@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { byOrientation, getDesignCenter, getDesignSize, isPortraitLayout } from '../ui/layout';
+import { createTopBar, getTopBarBottom } from '../ui/TopBar';
 import { elementDefinitions } from '../content/contentRepository';
 import { SceneKeys } from '../config/sceneKeys';
-import { fontFamily, themeColors } from '../config/theme';
+import { fontFamily, portraitFontSizes, portraitMetrics, themeColors } from '../config/theme';
 import type { ElementDefinition } from '../domain/element/ElementDefinition';
 import { localize, translate } from '../services/i18n/i18n';
 import { saveService } from '../services/serviceRegistry';
@@ -14,8 +15,20 @@ const periodicTableGroupCount = 18;
 /** Em retrato, só os grupos 1, 2 e 13–18 (os únicos com elementos até Z = 20). */
 const mainGroupColumnCount = 8;
 const firstGroupAfterTransitionMetals = 13;
-const tileGap = 6;
-const gridTopY = 190;
+const landscapeTileGap = 6;
+const portraitTileGap = 4;
+const landscapeGridTopY = 190;
+const periodCount = 4;
+/** Em pé, as peças ocupam a largura toda e o número atômico fica legível. */
+const portraitTileSize = Math.floor(
+  (portraitMetrics.contentWidth - (mainGroupColumnCount - 1) * portraitTileGap) /
+    mainGroupColumnCount,
+);
+const portraitMinimumNumberFontSize = 22;
+
+function getGridTopY(): number {
+  return byOrientation(landscapeGridTopY, getTopBarBottom() + 110);
+}
 
 export class AlbumScene extends Phaser.Scene {
   private detailText?: Phaser.GameObjects.Text;
@@ -28,7 +41,55 @@ export class AlbumScene extends Phaser.Scene {
     drawSceneBackground(this);
     const centerX = getDesignCenter().x;
     const discoveredSymbols = new Set(saveService.loadProgress().discoveredElementSymbols);
+    const isPortrait = isPortraitLayout();
+    const progressText = translate('album.progress', {
+      discovered: discoveredSymbols.size,
+      total: elementDefinitions.length,
+    });
 
+    if (isPortrait) {
+      createTopBar(this, {
+        title: translate('album.title'),
+        titleColor: themeColors.primary,
+        onBack: () => this.scene.start(SceneKeys.Menu),
+      });
+      this.add
+        .text(centerX, getTopBarBottom() + 40, progressText, {
+          fontFamily,
+          fontSize: `${portraitFontSizes.body}px`,
+          color: themeColors.highlight,
+        })
+        .setOrigin(0.5);
+    } else {
+      this.createLandscapeHeader(centerX, progressText);
+    }
+
+    for (const element of elementDefinitions) {
+      this.createAlbumTile(element, discoveredSymbols.has(element.symbol));
+    }
+
+    const gridBottomY = getGridTopY() + periodCount * (this.tileSize() + this.tileGap());
+    this.detailText = this.add
+      .text(centerX, byOrientation(560, gridBottomY + 40), translate('album.selectHint'), {
+        fontFamily,
+        fontSize: `${byOrientation(24, portraitFontSizes.body)}px`,
+        color: themeColors.textMuted,
+        align: 'center',
+        wordWrap: { width: byOrientation(1000, portraitMetrics.contentWidth) },
+      })
+      .setOrigin(0.5, byOrientation(0.5, 0));
+
+    if (!isPortrait) {
+      createButton(this, centerX, 665, {
+        label: translate('album.back'),
+        variant: 'secondary',
+        fontSize: 28,
+        onClick: () => this.scene.start(SceneKeys.Menu),
+      });
+    }
+  }
+
+  private createLandscapeHeader(centerX: number, progressText: string): void {
     this.add
       .text(centerX, 50, translate('album.title'), {
         fontFamily,
@@ -39,46 +100,32 @@ export class AlbumScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(
-        centerX,
-        105,
-        translate('album.progress', {
-          discovered: discoveredSymbols.size,
-          total: elementDefinitions.length,
-        }),
-        { fontFamily, fontSize: '24px', color: themeColors.highlight },
-      )
-      .setOrigin(0.5);
-
-    for (const element of elementDefinitions) {
-      this.createAlbumTile(element, discoveredSymbols.has(element.symbol));
-    }
-
-    this.detailText = this.add
-      .text(centerX, byOrientation(560, 760), translate('album.selectHint'), {
+      .text(centerX, 105, progressText, {
         fontFamily,
         fontSize: '24px',
-        color: themeColors.textMuted,
-        align: 'center',
-        wordWrap: { width: byOrientation(1000, 640) },
+        color: themeColors.highlight,
       })
       .setOrigin(0.5);
+  }
 
-    createButton(this, centerX, byOrientation(665, 1150), {
-      label: translate('album.back'),
-      variant: 'secondary',
-      fontSize: 28,
-      onClick: () => this.scene.start(SceneKeys.Menu),
-    });
+  private tileSize(): number {
+    return byOrientation(58, portraitTileSize);
+  }
+
+  private tileGap(): number {
+    return byOrientation(landscapeTileGap, portraitTileGap);
   }
 
   private createAlbumTile(element: ElementDefinition, isDiscovered: boolean): void {
     const columnCount = isPortraitLayout() ? mainGroupColumnCount : periodicTableGroupCount;
-    const tileSize = byOrientation(58, 80);
+    const tileSize = this.tileSize();
+    const tileGap = this.tileGap();
     const gridWidth = columnCount * (tileSize + tileGap) - tileGap;
     const gridLeftX = (getDesignSize().width - gridWidth) / 2 + tileSize / 2;
     const tileX = gridLeftX + this.findColumn(element.group) * (tileSize + tileGap);
-    const tileY = gridTopY + (element.period - 1) * (tileSize + tileGap);
+    // Em pé, o topo da grade é a borda das peças; em paisagem, o centro da primeira linha.
+    const tileY =
+      getGridTopY() + byOrientation(0, tileSize / 2) + (element.period - 1) * (tileSize + tileGap);
 
     const tile = createElementTile(this, tileX, tileY, {
       size: tileSize,
@@ -86,6 +133,7 @@ export class AlbumScene extends Phaser.Scene {
       atomicNumber: element.atomicNumber,
       accentColor: themeColors.primary,
       isDimmed: !isDiscovered,
+      minimumNumberFontSize: byOrientation(0, portraitMinimumNumberFontSize),
     });
 
     tile.setInteractive({ useHandCursor: true });
