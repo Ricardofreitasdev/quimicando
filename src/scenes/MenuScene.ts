@@ -84,13 +84,6 @@ export class MenuScene extends Phaser.Scene {
         },
       ],
     });
-    // Bóris grande no centro, falando de baixo: é o anfitrião, não um enfeite.
-    this.createMascot(centerX, contentTop + 110, {
-      pixelScale: portraitMascotPixelScale,
-      bubblePlacement: 'below',
-      bubbleMaximumWidth: portraitMetrics.contentWidth - 40,
-    });
-
     const playButtonY =
       bottom - portraitMetrics.sideMargin - portraitMetrics.primaryButtonHeight / 2;
     const secondaryRowY =
@@ -100,10 +93,18 @@ export class MenuScene extends Phaser.Scene {
     const dailyStatusY = secondaryRowY - 60 - portraitMetrics.wideGap;
     this.createDailyStatus(centerX, dailyStatusY);
 
-    const titleBlockCenterY = (contentTop + 400 + dailyStatusY) / 2;
-    this.createTitle(centerX, titleBlockCenterY - 80);
-    this.createSubtitle(centerX, titleBlockCenterY + 5);
-    this.createProgressSummary(centerX, titleBlockCenterY + 70);
+    // A marca abre a tela; o Bóris vem logo abaixo, falando. O espaço que sobra
+    // fica num vão só, entre o balão e os botões.
+    const titleY = contentTop + 90;
+    this.createTitle(centerX, titleY);
+    this.createSubtitle(centerX, titleY + 85);
+    this.createProgressSummary(centerX, titleY + 140);
+    const mascotY = Math.min(titleY + 330, dailyStatusY - 330);
+    this.createMascot(centerX, mascotY, {
+      pixelScale: portraitMascotPixelScale,
+      bubblePlacement: 'below',
+      bubbleMaximumWidth: portraitMetrics.contentWidth - 40,
+    });
   }
 
   private createTopButtons(): void {
@@ -282,7 +283,7 @@ export class MenuScene extends Phaser.Scene {
   private createDailyButton(positionX: number, positionY: number): void {
     createButton(this, positionX, positionY, {
       label: byOrientation(translate('menu.daily'), translate('menu.dailyShort')),
-      variant: 'success',
+      variant: 'reward',
       ...secondaryButtonSize(),
       onClick: () => {
         const sceneData: AtomBuilderSceneData = { mode: 'daily' };
@@ -306,7 +307,7 @@ export class MenuScene extends Phaser.Scene {
         fontFamily,
         fontSize: `${byOrientation(18, portraitFontSizes.caption)}px`,
         fontStyle: 'bold',
-        color: themeColors.success,
+        color: themeColors.highlight,
       })
       .setOrigin(0.5);
   }

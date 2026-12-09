@@ -154,7 +154,7 @@ const landscapeLayout: CarbonChainLayout = {
   fontSizes: { targetDetail: 21, liveLabel: 19, liveClass: 21, chipLabel: 19, hint: 18 },
 };
 
-const portraitTargetPanelHeight = 120;
+const portraitTargetPanelHeight = 150;
 const portraitLivePanelHeight = 90;
 const portraitHintHeight = 72;
 const portraitChipRowSpacing = 124;
@@ -209,8 +209,9 @@ function createPortraitLayout(): CarbonChainLayout {
       width: contentWidth,
       height: portraitTargetPanelHeight,
     },
-    targetTitle: { x: 200, y: targetCenterY },
-    targetDetail: { x: 530, y: targetCenterY },
+    // Empilhado: a instrução em cima, o nome ou a fórmula grande embaixo.
+    targetTitle: { x: centerX, y: frame.contentTop + 96 },
+    targetDetail: { x: centerX, y: frame.contentTop + 34 },
     livePanel: { x: centerX, y: liveCenterY, width: contentWidth, height: portraitLivePanelHeight },
     liveLabel: { x: 130, y: liveCenterY },
     liveFormula: { x: centerX, y: liveCenterY },

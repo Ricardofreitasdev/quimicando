@@ -397,7 +397,11 @@ export class BondBuilderScene extends Phaser.Scene {
       ? [
           { color: themeColors.electron, isHollow: false, labelKey: 'bond.legend.electron' },
           { color: themeColors.textMuted, isHollow: true, labelKey: 'bond.legend.empty' },
-          { color: themeColors.accent, isHollow: false, labelKey: 'bond.legend.received' },
+          {
+            color: themeColors.electronReceived,
+            isHollow: false,
+            labelKey: 'bond.legend.received',
+          },
         ]
       : [
           { color: themeColors.electron, isHollow: false, labelKey: 'bond.legend.freeElectron' },
@@ -524,7 +528,7 @@ export class BondBuilderScene extends Phaser.Scene {
         return;
       }
       this.dragLine
-        .lineStyle(4, toColorNumber(themeColors.accent), 0.7)
+        .lineStyle(4, toColorNumber(themeColors.electronReceived), 0.7)
         .lineBetween(
           selectedAtom.position.x,
           selectedAtom.position.y,

@@ -179,10 +179,11 @@ function createPortraitLayout(showsLiveReadout: boolean): AtomBuilderLayout {
     missionPanel: { x: designWidth - sideMargin - missionPanelWidth / 2, y: cardsTop },
     readout: { x: designWidth / 2, y: readoutY, width: contentWidth, isSingleRow: true },
     atomCenter: { x: designWidth / 2, y: atomCenterY },
-    atomMaximumRadius: (atomBottom - atomTop) / 2,
+    // A nota do modelo fica na base da área: o átomo não encosta nela.
+    atomMaximumRadius: (atomBottom - atomTop) / 2 - 20,
     // Soltar em qualquer lugar entre os cartões e as fontes conta.
     atomDropRadius: Math.max(atomBottom - atomCenterY, atomCenterY - atomTop) + gap,
-    modelNote: { x: designWidth - sideMargin, y: atomBottom },
+    modelNote: { x: designWidth / 2, y: atomBottom },
     dispenserPanel: {
       x: designWidth / 2,
       y: dispenserY + (portraitDispenserExtent.below - portraitDispenserExtent.above) / 2,
@@ -572,6 +573,7 @@ export class AtomBuilderScene extends Phaser.Scene {
 
     createElementTile(this, centerX, top + 84, {
       size: 84,
+      appearance: 'filled',
       symbol: this.targetElement.symbol,
       atomicNumber: this.targetElement.atomicNumber,
       name: localize(this.targetElement.name),
@@ -740,10 +742,9 @@ export class AtomBuilderScene extends Phaser.Scene {
       .text(this.layout.modelNote.x, this.layout.modelNote.y, translate('level.modelNote'), {
         fontFamily,
         fontSize: this.layout.isPortrait ? `${portraitFontSizes.caption - 4}px` : '15px',
-        fontStyle: 'italic',
         color: themeColors.textMuted,
       })
-      .setOrigin(this.layout.isPortrait ? 1 : 0.5, this.layout.isPortrait ? 1 : 0.5);
+      .setOrigin(0.5, this.layout.isPortrait ? 1 : 0.5);
   }
 
   private createDispensers(): void {

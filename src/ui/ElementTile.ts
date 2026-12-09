@@ -61,7 +61,11 @@ export function createElementTile(
       scene.add.text(-halfSize + size * 0.07, -halfSize + size * 0.05, `${options.atomicNumber}`, {
         fontFamily,
         fontSize: `${Math.max(Math.round(size * 0.17), options.minimumNumberFontSize ?? 0)}px`,
-        color: options.isDimmed || isFilled ? themeColors.textDisabled : themeColors.textPrimary,
+        color: options.isDimmed
+          ? themeColors.textDisabled
+          : isFilled
+            ? themeColors.textMuted
+            : themeColors.textPrimary,
       }),
     );
   }
@@ -71,8 +75,8 @@ export function createElementTile(
       scene.add
         .text(0, size * 0.3, options.name, {
           fontFamily,
-          fontSize: `${Math.round(size * 0.12)}px`,
-          color: themeColors.textPrimary,
+          fontSize: `${Math.max(Math.round(size * 0.14), 16)}px`,
+          color: themeColors.textSecondary,
         })
         .setOrigin(0.5),
     );

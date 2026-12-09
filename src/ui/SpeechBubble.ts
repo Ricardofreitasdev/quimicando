@@ -30,7 +30,7 @@ export class SpeechBubble extends Phaser.GameObjects.Container {
     const isTailOnTop = tailSide === 'top';
     this.messageText = scene.add
       .text(
-        isTailOnTop ? 0 : tailWidth + horizontalPadding + moodStripeWidth,
+        isTailOnTop ? moodStripeWidth / 2 : tailWidth + horizontalPadding + moodStripeWidth,
         isTailOnTop ? tailWidth + verticalPadding : 0,
         '',
         {
@@ -38,9 +38,13 @@ export class SpeechBubble extends Phaser.GameObjects.Container {
           fontSize: `${byOrientation(20, portraitFontSizes.body)}px`,
           fontStyle: '700',
           color: themeColors.textPrimary,
-          align: isTailOnTop ? 'center' : 'left',
+          align: 'left',
           wordWrap: {
-            width: maximumWidth - (isTailOnTop ? 0 : tailWidth) - horizontalPadding * 2,
+            width:
+              maximumWidth -
+              moodStripeWidth -
+              (isTailOnTop ? 0 : tailWidth) -
+              horizontalPadding * 2,
           },
           lineSpacing: byOrientation(2, 6),
         },
@@ -62,10 +66,7 @@ export class SpeechBubble extends Phaser.GameObjects.Container {
   }
 
   private redraw(accentColor: string): void {
-    const width =
-      this.messageText.width +
-      horizontalPadding * 2 +
-      (this.tailSide === 'left' ? moodStripeWidth : 0);
+    const width = this.messageText.width + horizontalPadding * 2 + moodStripeWidth;
     const height = this.messageText.height + verticalPadding * 2;
     if (this.tailSide === 'top') {
       this.redrawWithTailOnTop(accentColor, width, height);
@@ -95,6 +96,7 @@ export class SpeechBubble extends Phaser.GameObjects.Container {
     this.bubbleGraphics.lineStyle(2, toColorNumber(themeColors.borderStrong), 1);
     this.bubbleGraphics.strokeRoundedRect(left, top, width, height, cornerRadius);
     this.bubbleGraphics.fillStyle(toColorNumber(accentColor), 1);
+    this.bubbleGraphics.fillRoundedRect(left + 6, top + 10, moodStripeWidth, height - 20, 2);
     this.bubbleGraphics.fillTriangle(0, 0, -10, top + 1, 10, top + 1);
   }
 }

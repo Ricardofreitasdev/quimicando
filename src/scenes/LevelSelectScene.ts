@@ -349,7 +349,7 @@ export class LevelSelectScene extends Phaser.Scene {
         .text(cellX + (starIndex - 1) * byOrientation(26, 30), cellY + cellHeight * 0.29, '★', {
           fontFamily,
           fontSize: `${byOrientation(24, 28)}px`,
-          color: starIndex < earnedStars ? themeColors.highlight : themeColors.border,
+          color: starIndex < earnedStars ? themeColors.highlight : themeColors.borderStrong,
         })
         .setOrigin(0.5),
     );

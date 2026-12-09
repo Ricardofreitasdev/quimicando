@@ -10,7 +10,7 @@ export const bondAtomTouchAreaSize = 130;
 
 const dotColorByKind: Readonly<Record<LewisDotKind, string>> = {
   electron: themeColors.electron,
-  received: themeColors.accent,
+  received: themeColors.electronReceived,
   empty: themeColors.textMuted,
   lonePair: themeColors.textMuted,
 };
@@ -34,10 +34,10 @@ export class BondAtomView extends Phaser.GameObjects.Container {
   ) {
     super(scene, positionX, positionY);
     this.homeX = positionX;
-    const accentColor = options.isMetal ? themeColors.highlight : themeColors.primary;
+    const accentColor = options.isMetal ? themeColors.metal : themeColors.primary;
     this.selectionRing = scene.add
-      .circle(0, 0, bondAtomRadius + 30, toColorNumber(themeColors.accent), 0.18)
-      .setStrokeStyle(3, toColorNumber(themeColors.accent))
+      .circle(0, 0, bondAtomRadius + 30, toColorNumber(themeColors.electronReceived), 0.18)
+      .setStrokeStyle(3, toColorNumber(themeColors.electronReceived))
       .setVisible(false);
     this.atomCircle = scene.add
       .circle(0, 0, bondAtomRadius, toColorNumber(themeColors.surface))
@@ -55,7 +55,7 @@ export class BondAtomView extends Phaser.GameObjects.Container {
         fontFamily,
         fontSize: '24px',
         fontStyle: 'bold',
-        color: themeColors.accent,
+        color: themeColors.textPrimary,
       })
       .setOrigin(0, 0.5);
     this.dotsGraphics = scene.add.graphics();

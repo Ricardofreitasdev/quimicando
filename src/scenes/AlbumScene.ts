@@ -108,7 +108,7 @@ export class AlbumScene extends Phaser.Scene {
     const discoveredRatio = discoveredSymbols.size / elementDefinitions.length;
     this.add
       .graphics()
-      .fillStyle(toColorNumber(themeColors.surfaceSunken), 1)
+      .fillStyle(toColorNumber(themeColors.surfaceRaised), 1)
       .fillRoundedRect(left, topY, contentWidth, progressBarHeight, progressBarHeight / 2)
       .fillStyle(toColorNumber(themeColors.highlight), 1)
       .fillRoundedRect(
@@ -150,7 +150,7 @@ export class AlbumScene extends Phaser.Scene {
         fontFamily,
         fontSize: '48px',
         fontStyle: 'bold',
-        color: themeColors.primary,
+        color: themeColors.textPrimary,
       })
       .setOrigin(0.5);
 

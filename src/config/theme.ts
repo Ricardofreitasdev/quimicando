@@ -31,6 +31,10 @@ export const themeColors = {
   proton: '#ff4d6d',
   neutron: '#9aa7c7',
   electron: '#00f0ff',
+  /** Elétron que passou de um átomo para outro (ligação iônica). */
+  electronReceived: '#b48cff',
+  /** Metal na ligação: prata, sem disputar com o amarelo da recompensa. */
+  metal: '#c9d2e8',
   mascotBody: '#ff8a4c',
   mascotBodyLight: '#ffb27f',
 } as const;

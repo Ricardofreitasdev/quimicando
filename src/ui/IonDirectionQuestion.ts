@@ -27,7 +27,7 @@ type QuestionObject = Phaser.GameObjects.GameObject & Phaser.GameObjects.Compone
 
 const overlayDepth = 300;
 const closeDelayMilliseconds = 1300;
-const portraitQuestionPanelHeight = 560;
+const portraitQuestionPanelHeight = 440;
 
 /**
  * Antes de montar o íon, o jogador decide: o átomo perde ou ganha elétrons?
@@ -58,7 +58,7 @@ export function showIonDirectionQuestion(
   };
 
   const showSceneMascots = hideSceneMascots(scene);
-  keep(addScreenBackdrop(scene, 0x05070f, 0.95));
+  keep(addScreenBackdrop(scene, 0x05070f, 0.98));
   keep(
     createPanel(scene, centerX, panelCenterY, panelWidth, panelHeight, {
       borderColor: themeColors.border,
@@ -78,7 +78,7 @@ export function showIonDirectionQuestion(
   );
   keep(
     scene.add
-      .text(centerX, byOrientation(panelCenterY - 70, portraitPanelTop + 170), options.ionSymbol, {
+      .text(centerX, byOrientation(panelCenterY - 70, portraitPanelTop + 130), options.ionSymbol, {
         fontFamily,
         fontSize: byOrientation('110px', '140px'),
         fontStyle: 'bold',

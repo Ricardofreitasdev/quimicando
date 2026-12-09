@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { fontFamily, themeColors, toColorNumber } from '../config/theme';
 
-export type ButtonVariant = 'primary' | 'accent' | 'success' | 'secondary' | 'selected' | 'ghost';
+export type ButtonVariant =
+  'primary' | 'accent' | 'success' | 'reward' | 'secondary' | 'selected' | 'ghost';
 
 export interface ButtonOptions {
   readonly label: string;
@@ -44,6 +45,8 @@ const variantStyles: Readonly<Record<ButtonVariant, VariantStyle>> = {
   },
   primary: raisedStyle(themeColors.primary),
   success: raisedStyle(themeColors.success),
+  /** Meta e recompensa (desafio do dia): texto amarelo. */
+  reward: raisedStyle(themeColors.highlight),
   secondary: raisedStyle(themeColors.textPrimary),
   /** Opção ativa de um grupo (aba do mundo): fundo tingido de ciano, sem contorno. */
   selected: {

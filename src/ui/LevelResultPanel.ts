@@ -286,8 +286,7 @@ function createTitle(
       // Margem para o brilho não ser cortado em retângulo.
       padding: { x: 20, y: 20 },
     })
-    .setOrigin(0.5)
-    .setShadow(0, 0, themeColors.success, 18, true, true);
+    .setOrigin(0.5);
 }
 
 function createHighlightLine(
