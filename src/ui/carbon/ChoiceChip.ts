@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { fontFamily, themeColors, toColorNumber } from '../../config/theme';
 import { byOrientation } from '../layout';
 
-const chipHeight = 54;
+const defaultChipHeight = 54;
 /**
  * A área de toque cresce na vertical; o desenho não muda. Em paisagem as linhas de
  * peças estão a 68 de distância, então a área não pode passar disso.
@@ -13,6 +13,7 @@ const cornerRadius = 14;
 export interface ChoiceChipOptions {
   readonly label: string;
   readonly width: number;
+  readonly height?: number;
   readonly fontSize: number;
   readonly onSelect: () => void;
 }
@@ -22,6 +23,7 @@ export class ChoiceChip extends Phaser.GameObjects.Container {
   private readonly chipGraphics: Phaser.GameObjects.Graphics;
   private readonly labelText: Phaser.GameObjects.Text;
   private readonly chipWidth: number;
+  private readonly chipHeight: number;
 
   constructor(
     scene: Phaser.Scene,
@@ -31,6 +33,7 @@ export class ChoiceChip extends Phaser.GameObjects.Container {
   ) {
     super(scene, positionX, positionY);
     this.chipWidth = options.width;
+    this.chipHeight = options.height ?? defaultChipHeight;
     this.chipGraphics = scene.add.graphics();
     this.labelText = scene.add
       .text(0, 0, options.label, {
@@ -48,9 +51,12 @@ export class ChoiceChip extends Phaser.GameObjects.Container {
         positionX,
         positionY,
         options.width,
-        byOrientation(
-          chipTouchHeightByOrientation.landscape,
-          chipTouchHeightByOrientation.portrait,
+        Math.max(
+          this.chipHeight,
+          byOrientation(
+            chipTouchHeightByOrientation.landscape,
+            chipTouchHeightByOrientation.portrait,
+          ),
         ),
       )
       .setInteractive({ useHandCursor: true })
@@ -59,13 +65,13 @@ export class ChoiceChip extends Phaser.GameObjects.Container {
 
   setSelected(isSelected: boolean): void {
     const left = -this.chipWidth / 2;
-    const top = -chipHeight / 2;
+    const top = -this.chipHeight / 2;
     this.chipGraphics.clear();
     this.chipGraphics
       .fillStyle(toColorNumber(isSelected ? themeColors.primary : themeColors.surface), 1)
-      .fillRoundedRect(left, top, this.chipWidth, chipHeight, cornerRadius)
+      .fillRoundedRect(left, top, this.chipWidth, this.chipHeight, cornerRadius)
       .lineStyle(3, toColorNumber(themeColors.primary), 1)
-      .strokeRoundedRect(left, top, this.chipWidth, chipHeight, cornerRadius);
+      .strokeRoundedRect(left, top, this.chipWidth, this.chipHeight, cornerRadius);
     this.labelText.setColor(isSelected ? themeColors.background : themeColors.primary);
   }
 }

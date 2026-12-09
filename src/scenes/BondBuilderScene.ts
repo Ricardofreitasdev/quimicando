@@ -1,7 +1,14 @@
 import Phaser from 'phaser';
 import { campaignLevels, getElementBySymbol } from '../content/contentRepository';
 import { SceneKeys, type BondBuilderSceneData } from '../config/sceneKeys';
-import { fontFamily, textureKeys, themeColors, toColorNumber } from '../config/theme';
+import {
+  fontFamily,
+  portraitFontSizes,
+  portraitMetrics,
+  textureKeys,
+  themeColors,
+  toColorNumber,
+} from '../config/theme';
 import {
   addBond,
   countFreeElectrons,
@@ -38,7 +45,12 @@ import {
 } from '../ui/bond/lewisDotLayout';
 import { createBondTouchZone } from '../ui/bondTouchZone';
 import { createButton } from '../ui/Button';
-import { byOrientation } from '../ui/layout';
+import { isPortraitLayout } from '../ui/layout';
+import {
+  createLevelTopBar,
+  createPortraitActionRow,
+  measurePortraitLevelFrame,
+} from '../ui/levelFrame';
 import { LessonSequence } from '../ui/lessons/LessonSequence';
 import { showLevelResultPanel } from '../ui/LevelResultPanel';
 import { Mascot } from '../ui/mascot/Mascot';
@@ -58,6 +70,7 @@ interface ScreenPosition {
 }
 
 interface BondBuilderLayout {
+  readonly isPortrait: boolean;
   readonly soundButtonX: number;
   readonly helpButtonX: number;
   readonly menuButtonX: number;
@@ -81,9 +94,18 @@ interface BondBuilderLayout {
   readonly hint: ScreenPosition;
   readonly resetButton: ScreenPosition;
   readonly confirmButton: ScreenPosition;
+  readonly fontSizes: {
+    readonly targetName: number;
+    readonly targetBondType: number;
+    readonly legend: number;
+    readonly hint: number;
+  };
+  readonly legendTextWidth: number;
+  readonly hintWidth: number;
 }
 
 const landscapeLayout: BondBuilderLayout = {
+  isPortrait: false,
   soundButtonX: 975,
   helpButtonX: 1095,
   menuButtonX: 1200,
@@ -106,33 +128,81 @@ const landscapeLayout: BondBuilderLayout = {
   hint: { x: 790, y: 612 },
   resetButton: { x: 870, y: 668 },
   confirmButton: { x: 1110, y: 668 },
+  fontSizes: { targetName: 22, targetBondType: 20, legend: 19, hint: 18 },
+  legendTextWidth: 280,
+  hintWidth: 620,
 };
 
-/** Celular em pé: alvo e legenda em faixas em cima, molécula no meio, botões embaixo. */
-const portraitLayout: BondBuilderLayout = {
-  soundButtonX: 425,
-  helpButtonX: 530,
-  menuButtonX: 635,
-  mission: { x: 360, y: 108 },
-  missionFontSize: 30,
-  mascot: { x: 60, y: 185 },
-  mascotBubbleWidth: 560,
-  targetPanel: { x: 360, y: 325, width: 690, height: 130 },
-  targetFormula: { x: 175, y: 325 },
-  targetName: { x: 480, y: 305 },
-  targetBondType: { x: 480, y: 348 },
-  legendPanel: { x: 360, y: 455, width: 690, height: 100 },
-  legendRows: [
-    { x: 40, y: 432 },
-    { x: 380, y: 432 },
-    { x: 40, y: 477 },
-  ],
-  moleculeCenter: { x: 360, y: 770 },
-  moleculeArea: { halfWidth: 350, halfHeight: 250, maximumScale: 1.4 },
-  hint: { x: 360, y: 1040 },
-  resetButton: { x: 200, y: 1150 },
-  confirmButton: { x: 500, y: 1150 },
-};
+const portraitTargetCardWidth = 300;
+const portraitCardHeight = 190;
+const portraitHintHeight = 72;
+
+/**
+ * Celular em pé: alvo e legenda lado a lado abaixo do Bóris, molécula no espaço que
+ * sobra, dica logo acima da linha de ação (Recomeçar e Confirmar).
+ */
+function createPortraitLayout(): BondBuilderLayout {
+  const frame = measurePortraitLevelFrame();
+  const { sideMargin, contentWidth, gap } = portraitMetrics;
+  const designWidth = sideMargin * 2 + contentWidth;
+  const cardsTop = frame.contentTop;
+  const cardsCenterY = cardsTop + portraitCardHeight / 2;
+  const targetX = sideMargin + portraitTargetCardWidth / 2;
+  const legendWidth = contentWidth - portraitTargetCardWidth - gap;
+  const legendLeft = designWidth - sideMargin - legendWidth;
+  const hintY = frame.actionRowTop - portraitHintHeight / 2;
+  const moleculeTop = cardsTop + portraitCardHeight + gap;
+  const moleculeBottom = hintY - portraitHintHeight / 2 - gap;
+  return {
+    isPortrait: true,
+    soundButtonX: 0,
+    helpButtonX: 0,
+    menuButtonX: 0,
+    mission: { x: 0, y: 0 },
+    missionFontSize: 0,
+    mascot: frame.mascot,
+    mascotBubbleWidth: frame.mascotBubbleWidth,
+    targetPanel: {
+      x: targetX,
+      y: cardsCenterY,
+      width: portraitTargetCardWidth,
+      height: portraitCardHeight,
+    },
+    targetFormula: { x: targetX, y: cardsTop + 66 },
+    targetName: { x: targetX, y: cardsTop + 126 },
+    targetBondType: { x: targetX, y: cardsTop + 162 },
+    legendPanel: {
+      x: legendLeft + legendWidth / 2,
+      y: cardsCenterY,
+      width: legendWidth,
+      height: portraitCardHeight,
+    },
+    legendRows: [
+      { x: legendLeft + 12, y: cardsTop + 40 },
+      { x: legendLeft + 12, y: cardsTop + 95 },
+      { x: legendLeft + 12, y: cardsTop + 150 },
+    ],
+    moleculeCenter: { x: designWidth / 2, y: (moleculeTop + moleculeBottom) / 2 },
+    moleculeArea: {
+      halfWidth: contentWidth / 2,
+      halfHeight: (moleculeBottom - moleculeTop) / 2,
+      maximumScale: 1.4,
+    },
+    hint: { x: designWidth / 2, y: hintY },
+    resetButton: { x: 0, y: frame.actionRowY },
+    confirmButton: { x: 0, y: frame.actionRowY },
+    fontSizes: {
+      targetName: 26,
+      targetBondType: 24,
+      legend: 22,
+      hint: portraitFontSizes.caption,
+    },
+    legendTextWidth: legendWidth - 50,
+    hintWidth: contentWidth,
+  };
+}
+
+const portraitResetButtonWidth = 230;
 
 const resultPanelDelayMilliseconds = 900;
 const electronFlightMilliseconds = 350;
@@ -196,9 +266,17 @@ export class BondBuilderScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.layout = byOrientation(landscapeLayout, portraitLayout);
+    this.layout = isPortraitLayout() ? createPortraitLayout() : landscapeLayout;
     drawSceneBackground(this);
-    this.createHeader();
+    if (this.layout.isPortrait) {
+      createLevelTopBar(this, {
+        title: describeCampaignPosition(this.levelIndex),
+        hasUnsavedProgress: () => !this.isLevelFinished && this.hasStartedBonding(),
+        onHelp: () => this.openLessonReminder(),
+      });
+    } else {
+      this.createHeader();
+    }
     this.createTargetPanel();
     this.createLegend();
     this.bondGraphics = this.add.graphics();
@@ -214,10 +292,18 @@ export class BondBuilderScene extends Phaser.Scene {
     this.showLessonsThenStart();
   }
 
+  /** Já ligou ou passou algum elétron? */
+  private hasStartedBonding(): boolean {
+    return (
+      this.bonds.length > 0 ||
+      this.participants.some((participant) => participant.transferredElectrons > 0)
+    );
+  }
+
   private createHeader(): void {
-    this.add.text(byOrientation(30, 22), 22, describeCampaignPosition(this.levelIndex), {
+    this.add.text(30, 22, describeCampaignPosition(this.levelIndex), {
       fontFamily,
-      fontSize: byOrientation('22px', '20px'),
+      fontSize: '22px',
       fontStyle: 'bold',
       color: themeColors.textMuted,
     });
@@ -234,7 +320,7 @@ export class BondBuilderScene extends Phaser.Scene {
           fontStyle: 'bold',
           color: themeColors.primary,
           align: 'center',
-          wordWrap: { width: byOrientation(620, 680) },
+          wordWrap: { width: 620 },
           padding: { x: 32, y: 32 },
         },
       )
@@ -280,7 +366,7 @@ export class BondBuilderScene extends Phaser.Scene {
     this.add
       .text(targetName.x, targetName.y, localize(this.level.name), {
         fontFamily,
-        fontSize: '22px',
+        fontSize: `${this.layout.fontSizes.targetName}px`,
         fontStyle: 'bold',
         color: themeColors.textPrimary,
       })
@@ -290,7 +376,12 @@ export class BondBuilderScene extends Phaser.Scene {
         targetBondType.x,
         targetBondType.y,
         translate(this.isIonic ? 'bond.type.ionic' : 'bond.type.covalent'),
-        { fontFamily, fontSize: '20px', fontStyle: 'bold', color: themeColors.accent },
+        {
+          fontFamily,
+          fontSize: `${this.layout.fontSizes.targetBondType}px`,
+          fontStyle: 'bold',
+          color: themeColors.accent,
+        },
       )
       .setOrigin(0.5);
   }
@@ -326,8 +417,9 @@ export class BondBuilderScene extends Phaser.Scene {
       this.add
         .text(row.x + 30, row.y, translate(entry.labelKey), {
           fontFamily,
-          fontSize: '19px',
+          fontSize: `${this.layout.fontSizes.legend}px`,
           color: themeColors.textPrimary,
+          wordWrap: { width: this.layout.legendTextWidth },
         })
         .setOrigin(0, 0.5);
     });
@@ -384,24 +476,37 @@ export class BondBuilderScene extends Phaser.Scene {
         translate(this.isIonic ? 'bond.hint.ionic' : 'bond.hint.covalent'),
         {
           fontFamily,
-          fontSize: '18px',
+          fontSize: `${this.layout.fontSizes.hint}px`,
           color: themeColors.textMuted,
           align: 'center',
-          wordWrap: { width: byOrientation(620, 660) },
+          wordWrap: { width: this.layout.hintWidth },
         },
       )
       .setOrigin(0.5);
+    const resetBonding = (): void => {
+      if (!this.isLevelFinished) {
+        soundService.playParticleRemoved();
+        this.resetBonds();
+        this.speakTutorialStep();
+      }
+    };
+    if (this.layout.isPortrait) {
+      createPortraitActionRow(this, {
+        positionY: this.layout.confirmButton.y,
+        leadingButton: {
+          label: translate('bond.reset'),
+          width: portraitResetButtonWidth,
+          onClick: resetBonding,
+        },
+        confirmButton: { label: translate('level.confirm'), onClick: () => this.confirmAttempt() },
+      });
+      return;
+    }
     createButton(this, this.layout.resetButton.x, this.layout.resetButton.y, {
       label: translate('bond.reset'),
       variant: 'secondary',
       fontSize: 26,
-      onClick: () => {
-        if (!this.isLevelFinished) {
-          soundService.playParticleRemoved();
-          this.resetBonds();
-          this.speakTutorialStep();
-        }
-      },
+      onClick: resetBonding,
     });
     createButton(this, this.layout.confirmButton.x, this.layout.confirmButton.y, {
       label: translate('level.confirm'),

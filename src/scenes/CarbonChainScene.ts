@@ -1,7 +1,14 @@
 import Phaser from 'phaser';
 import { campaignLevels } from '../content/contentRepository';
 import { SceneKeys, type CarbonChainSceneData } from '../config/sceneKeys';
-import { fontFamily, textureKeys, themeColors, toColorNumber } from '../config/theme';
+import {
+  fontFamily,
+  portraitFontSizes,
+  portraitMetrics,
+  textureKeys,
+  themeColors,
+  toColorNumber,
+} from '../config/theme';
 import {
   addCarbon,
   canRemoveCarbon,
@@ -33,7 +40,12 @@ import { saveService, soundService, toggleSoundMuted } from '../services/service
 import { createBondTouchZone } from '../ui/bondTouchZone';
 import { createButton } from '../ui/Button';
 import { ChoiceChip } from '../ui/carbon/ChoiceChip';
-import { byOrientation } from '../ui/layout';
+import { byOrientation, isPortraitLayout } from '../ui/layout';
+import {
+  createLevelTopBar,
+  createPortraitActionRow,
+  measurePortraitLevelFrame,
+} from '../ui/levelFrame';
 import { LessonSequence } from '../ui/lessons/LessonSequence';
 import { showLevelResultPanel } from '../ui/LevelResultPanel';
 import { Mascot } from '../ui/mascot/Mascot';
@@ -63,6 +75,7 @@ interface ChainGrid {
 }
 
 interface CarbonChainLayout {
+  readonly isPortrait: boolean;
   readonly soundButtonX: number;
   readonly helpButtonX: number;
   readonly menuButtonX: number;
@@ -86,14 +99,26 @@ interface CarbonChainLayout {
   readonly chipRowCenterX: number;
   readonly chipRowYs: readonly number[];
   readonly chipWidth: number;
+  readonly chipHeight: number;
+  readonly chipFontSize: number;
   readonly chipGap: number;
+  /** Em pé, o nome da fileira fica acima das peças, que ocupam a largura toda. */
+  readonly chipLabelOffsetY: number;
   readonly hint: ScreenPosition;
   readonly resetButton: ScreenPosition;
   readonly confirmButton: ScreenPosition;
   readonly nameConfirmButton: ScreenPosition;
+  readonly fontSizes: {
+    readonly targetDetail: number;
+    readonly liveLabel: number;
+    readonly liveClass: number;
+    readonly chipLabel: number;
+    readonly hint: number;
+  };
 }
 
 const landscapeLayout: CarbonChainLayout = {
+  isPortrait: false,
   soundButtonX: 975,
   helpButtonX: 1095,
   menuButtonX: 1200,
@@ -117,44 +142,103 @@ const landscapeLayout: CarbonChainLayout = {
   chipRowCenterX: 830,
   chipRowYs: [470, 538, 606],
   chipWidth: 96,
+  chipHeight: 54,
+  chipFontSize: 26,
   chipGap: 12,
+  chipLabelOffsetY: 0,
   hint: { x: 790, y: 575 },
   resetButton: { x: 870, y: 668 },
   confirmButton: { x: 1110, y: 668 },
   nameConfirmButton: { x: 1150, y: 668 },
+  fontSizes: { targetDetail: 21, liveLabel: 19, liveClass: 21, chipLabel: 19, hint: 18 },
 };
 
-/** Celular em pé: alvo e fórmula em faixas em cima, cadeia no meio, botões embaixo. */
-const portraitLayout: CarbonChainLayout = {
-  soundButtonX: 425,
-  helpButtonX: 530,
-  menuButtonX: 635,
-  mission: { x: 360, y: 108 },
-  missionFontSize: 30,
-  mascot: { x: 60, y: 185 },
-  mascotBubbleWidth: 560,
-  targetPanel: { x: 360, y: 325, width: 690, height: 130 },
-  targetTitle: { x: 200, y: 325 },
-  targetDetail: { x: 530, y: 325 },
-  livePanel: { x: 360, y: 455, width: 690, height: 100 },
-  liveLabel: { x: 130, y: 455 },
-  liveFormula: { x: 360, y: 455 },
-  liveClass: { x: 570, y: 455 },
-  buildGrid: { center: { x: 360, y: 750 }, cellWidth: 100, cellHeight: 120 },
-  nameGrid: { center: { x: 360, y: 560 }, cellWidth: 112, cellHeight: 110 },
-  carbonRadius: 33,
-  carbonFontSize: 22,
-  namePreview: { x: 360, y: 700 },
-  chipRowLabelX: 30,
-  chipRowCenterX: 420,
-  chipRowYs: [810, 895, 980],
-  chipWidth: 86,
-  chipGap: 8,
-  hint: { x: 360, y: 1030 },
-  resetButton: { x: 200, y: 1150 },
-  confirmButton: { x: 500, y: 1150 },
-  nameConfirmButton: { x: 360, y: 1150 },
-};
+const portraitTargetPanelHeight = 120;
+const portraitLivePanelHeight = 90;
+const portraitHintHeight = 72;
+const portraitChipRowSpacing = 124;
+const portraitChipHeight = 76;
+const portraitChipGap = 10;
+const portraitChipLabelOffsetY = -68;
+const portraitNamePreviewHeight = 84;
+const portraitNameGridCellHeightRange = { minimum: 76, maximum: 110 };
+const portraitResetButtonWidth = 230;
+
+/**
+ * Celular em pé: alvo (e, ao montar, a fórmula ao vivo) em faixas abaixo do Bóris,
+ * cadeia no meio e, perto do polegar, as peças do nome ou a dica e a linha de ação.
+ */
+function createPortraitLayout(): CarbonChainLayout {
+  const frame = measurePortraitLevelFrame();
+  const { sideMargin, contentWidth, gap } = portraitMetrics;
+  const designWidth = sideMargin * 2 + contentWidth;
+  const centerX = designWidth / 2;
+  const targetCenterY = frame.contentTop + portraitTargetPanelHeight / 2;
+  const targetBottom = frame.contentTop + portraitTargetPanelHeight;
+  const liveCenterY = targetBottom + gap + portraitLivePanelHeight / 2;
+  const liveBottom = targetBottom + gap + portraitLivePanelHeight;
+  const hintY = frame.actionRowTop - portraitHintHeight / 2;
+  const buildGridCenterY = (liveBottom + gap + hintY - portraitHintHeight / 2 - gap) / 2;
+
+  const lastChipRowY = frame.actionRowTop - portraitChipHeight / 2 - 4;
+  const chipRowYs = [2, 1, 0].map((rowsAbove) => lastChipRowY - rowsAbove * portraitChipRowSpacing);
+  const firstChipRowY = chipRowYs[0] ?? lastChipRowY;
+  const namePreviewY =
+    firstChipRowY + portraitChipLabelOffsetY - 24 - portraitNamePreviewHeight / 2;
+  const nameGridTop = targetBottom + gap;
+  const nameGridBottom = namePreviewY - portraitNamePreviewHeight / 2;
+  const nameGridCellHeight = Phaser.Math.Clamp(
+    (nameGridBottom - nameGridTop) / 3,
+    portraitNameGridCellHeightRange.minimum,
+    portraitNameGridCellHeightRange.maximum,
+  );
+
+  return {
+    isPortrait: true,
+    soundButtonX: 0,
+    helpButtonX: 0,
+    menuButtonX: 0,
+    mission: { x: 0, y: 0 },
+    missionFontSize: 0,
+    mascot: frame.mascot,
+    mascotBubbleWidth: frame.mascotBubbleWidth,
+    targetPanel: {
+      x: centerX,
+      y: targetCenterY,
+      width: contentWidth,
+      height: portraitTargetPanelHeight,
+    },
+    targetTitle: { x: 200, y: targetCenterY },
+    targetDetail: { x: 530, y: targetCenterY },
+    livePanel: { x: centerX, y: liveCenterY, width: contentWidth, height: portraitLivePanelHeight },
+    liveLabel: { x: 130, y: liveCenterY },
+    liveFormula: { x: centerX, y: liveCenterY },
+    liveClass: { x: 580, y: liveCenterY },
+    buildGrid: { center: { x: centerX, y: buildGridCenterY }, cellWidth: 100, cellHeight: 120 },
+    nameGrid: {
+      center: { x: centerX, y: (nameGridTop + nameGridBottom) / 2 },
+      cellWidth: 112,
+      cellHeight: nameGridCellHeight,
+    },
+    carbonRadius: 33,
+    carbonFontSize: 24,
+    namePreview: { x: centerX, y: namePreviewY },
+    chipRowLabelX: sideMargin,
+    chipRowCenterX: centerX,
+    chipRowYs,
+    chipWidth:
+      (contentWidth - (maximumNamedCarbonCount - 1) * portraitChipGap) / maximumNamedCarbonCount,
+    chipHeight: portraitChipHeight,
+    chipFontSize: portraitFontSizes.body,
+    chipGap: portraitChipGap,
+    chipLabelOffsetY: portraitChipLabelOffsetY,
+    hint: { x: centerX, y: hintY },
+    resetButton: { x: 0, y: frame.actionRowY },
+    confirmButton: { x: 0, y: frame.actionRowY },
+    nameConfirmButton: { x: 0, y: frame.actionRowY },
+    fontSizes: { targetDetail: 26, liveLabel: 22, liveClass: 26, chipLabel: 22, hint: 24 },
+  };
+}
 
 /** Grade de montagem: 7 colunas (até 6 carbonos em fila) e 3 linhas (galhos em cima e embaixo). */
 const buildGridSize = { columns: 7, rows: 3 };
@@ -268,10 +352,19 @@ export class CarbonChainScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.layout = byOrientation(landscapeLayout, portraitLayout);
+    this.layout = isPortraitLayout() ? createPortraitLayout() : landscapeLayout;
     this.vocabulary = createNamingVocabulary();
     drawSceneBackground(this);
-    this.createHeader();
+    if (this.layout.isPortrait) {
+      createLevelTopBar(this, {
+        title: describeCampaignPosition(this.levelIndex),
+        hasUnsavedProgress: () =>
+          !this.isLevelFinished && this.isBuildTask && this.chain.carbons.length > 1,
+        onHelp: () => this.openLessonReminder(),
+      });
+    } else {
+      this.createHeader();
+    }
     this.createTargetPanel();
     if (this.isBuildTask) {
       this.createLivePanel();
@@ -289,9 +382,9 @@ export class CarbonChainScene extends Phaser.Scene {
   }
 
   private createHeader(): void {
-    this.add.text(byOrientation(30, 22), 22, describeCampaignPosition(this.levelIndex), {
+    this.add.text(30, 22, describeCampaignPosition(this.levelIndex), {
       fontFamily,
-      fontSize: byOrientation('22px', '20px'),
+      fontSize: '22px',
       fontStyle: 'bold',
       color: themeColors.textMuted,
     });
@@ -305,7 +398,7 @@ export class CarbonChainScene extends Phaser.Scene {
         fontStyle: 'bold',
         color: themeColors.primary,
         align: 'center',
-        wordWrap: { width: byOrientation(620, 680) },
+        wordWrap: { width: 620 },
         padding: { x: 32, y: 32 },
       })
       .setOrigin(0.5)
@@ -360,7 +453,7 @@ export class CarbonChainScene extends Phaser.Scene {
         translate(this.isBuildTask ? 'carbon.task.build' : 'carbon.task.name'),
         {
           fontFamily,
-          fontSize: '21px',
+          fontSize: `${this.layout.fontSizes.targetDetail}px`,
           fontStyle: 'bold',
           color: themeColors.accent,
           align: 'center',
@@ -377,7 +470,7 @@ export class CarbonChainScene extends Phaser.Scene {
     this.add
       .text(liveLabel.x, liveLabel.y, translate('carbon.live.label'), {
         fontFamily,
-        fontSize: '19px',
+        fontSize: `${this.layout.fontSizes.liveLabel}px`,
         color: themeColors.textMuted,
       })
       .setOrigin(0.5);
@@ -392,7 +485,7 @@ export class CarbonChainScene extends Phaser.Scene {
     this.liveClassText = this.add
       .text(liveClass.x, liveClass.y, '', {
         fontFamily,
-        fontSize: '21px',
+        fontSize: `${this.layout.fontSizes.liveClass}px`,
         fontStyle: 'bold',
         color: themeColors.highlight,
       })
@@ -403,24 +496,37 @@ export class CarbonChainScene extends Phaser.Scene {
     this.add
       .text(this.layout.hint.x, this.layout.hint.y, translate('carbon.hint.build'), {
         fontFamily,
-        fontSize: '18px',
+        fontSize: `${this.layout.fontSizes.hint}px`,
         color: themeColors.textMuted,
         align: 'center',
-        wordWrap: { width: byOrientation(720, 660) },
+        wordWrap: { width: byOrientation(720, portraitMetrics.contentWidth) },
       })
       .setOrigin(0.5);
+    const resetChain = (): void => {
+      if (!this.isLevelFinished) {
+        soundService.playParticleRemoved();
+        this.chain = createSingleCarbonChain(startingCell);
+        this.refreshChain();
+        this.speakTutorialStep();
+      }
+    };
+    if (this.layout.isPortrait) {
+      createPortraitActionRow(this, {
+        positionY: this.layout.confirmButton.y,
+        leadingButton: {
+          label: translate('bond.reset'),
+          width: portraitResetButtonWidth,
+          onClick: resetChain,
+        },
+        confirmButton: { label: translate('level.confirm'), onClick: () => this.confirmAttempt() },
+      });
+      return;
+    }
     createButton(this, this.layout.resetButton.x, this.layout.resetButton.y, {
       label: translate('bond.reset'),
       variant: 'secondary',
       fontSize: 26,
-      onClick: () => {
-        if (!this.isLevelFinished) {
-          soundService.playParticleRemoved();
-          this.chain = createSingleCarbonChain(startingCell);
-          this.refreshChain();
-          this.speakTutorialStep();
-        }
-      },
+      onClick: resetChain,
     });
     createButton(this, this.layout.confirmButton.x, this.layout.confirmButton.y, {
       label: translate('level.confirm'),
@@ -430,13 +536,26 @@ export class CarbonChainScene extends Phaser.Scene {
     });
   }
 
-  /** Três fileiras de peças: prefixo, posição (só quando o nome leva número) e infixo. */
+  /**
+   * Três fileiras de peças: prefixo, posição (só quando o nome leva número) e infixo.
+   * Em pé, as fileiras usadas ficam encostadas no Confirmar, perto do polegar.
+   */
   private createNameControls(): void {
-    const { namePreview, chipRowYs } = this.layout;
+    const rowCount = this.needsPosition ? 3 : 2;
+    const chipRowYs = this.layout.isPortrait
+      ? this.layout.chipRowYs.slice(this.layout.chipRowYs.length - rowCount)
+      : this.layout.chipRowYs;
+    const namePreview = this.layout.isPortrait
+      ? {
+          x: this.layout.namePreview.x,
+          y:
+            (chipRowYs[0] ?? 0) + this.layout.chipLabelOffsetY - 24 - portraitNamePreviewHeight / 2,
+        }
+      : this.layout.namePreview;
     this.namePreviewText = this.add
       .text(namePreview.x, namePreview.y, '', {
         fontFamily,
-        fontSize: byOrientation('46px', '50px'),
+        fontSize: byOrientation('46px', '56px'),
         fontStyle: 'bold',
         color: themeColors.success,
       })
@@ -473,12 +592,19 @@ export class CarbonChainScene extends Phaser.Scene {
       },
     );
 
-    createButton(this, this.layout.nameConfirmButton.x, this.layout.nameConfirmButton.y, {
-      label: translate('level.confirm'),
-      variant: 'success',
-      fontSize: 34,
-      onClick: () => this.confirmAttempt(),
-    });
+    if (this.layout.isPortrait) {
+      createPortraitActionRow(this, {
+        positionY: this.layout.nameConfirmButton.y,
+        confirmButton: { label: translate('level.confirm'), onClick: () => this.confirmAttempt() },
+      });
+    } else {
+      createButton(this, this.layout.nameConfirmButton.x, this.layout.nameConfirmButton.y, {
+        label: translate('level.confirm'),
+        variant: 'success',
+        fontSize: 34,
+        onClick: () => this.confirmAttempt(),
+      });
+    }
     this.refreshNamePreview();
   }
 
@@ -490,13 +616,13 @@ export class CarbonChainScene extends Phaser.Scene {
   ): void {
     const { chipRowLabelX, chipRowCenterX, chipWidth, chipGap } = this.layout;
     this.add
-      .text(chipRowLabelX, rowY, translate(labelKey), {
+      .text(chipRowLabelX, rowY + this.layout.chipLabelOffsetY, translate(labelKey), {
         fontFamily,
-        fontSize: '19px',
+        fontSize: `${this.layout.fontSizes.chipLabel}px`,
         fontStyle: 'bold',
         color: themeColors.textMuted,
       })
-      .setOrigin(byOrientation(1, 0), 0.5);
+      .setOrigin(byOrientation(1, 0), byOrientation(0.5, 0));
     const maximumChipsInRow = maximumNamedCarbonCount;
     const rowWidth = maximumChipsInRow * chipWidth + (maximumChipsInRow - 1) * chipGap;
     const firstChipX = chipRowCenterX - rowWidth / 2 + chipWidth / 2;
@@ -505,7 +631,8 @@ export class CarbonChainScene extends Phaser.Scene {
         new ChoiceChip(this, firstChipX + choiceIndex * (chipWidth + chipGap), rowY, {
           label,
           width: chipWidth,
-          fontSize: byOrientation(26, 24),
+          height: this.layout.chipHeight,
+          fontSize: this.layout.chipFontSize,
           onSelect: () => {
             if (this.isLevelFinished) {
               return;

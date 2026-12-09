@@ -1,3 +1,4 @@
+import { isPortraitLayout } from '../ui/layout';
 import type Phaser from 'phaser';
 import { campaignLevels, locateCampaignLevel } from '../content/contentRepository';
 import {
@@ -33,8 +34,12 @@ export function hasNextCampaignLevel(levelIndex: number): boolean {
 /** "Ligações · Fase 3/16": mundo e posição da fase dentro dele. */
 export function describeCampaignPosition(levelIndex: number): string {
   const location = locateCampaignLevel(levelIndex);
+  // Em pé, o título vai na barra superior: o nome curto do mundo cabe sem encolher.
+  const worldNameKey = isPortraitLayout()
+    ? (`world.${location.world.id}.shortName` as const)
+    : (`world.${location.world.id}.name` as const);
   return translate('level.worldTitle', {
-    world: translate(`world.${location.world.id}.name`),
+    world: translate(worldNameKey),
     number: location.levelIndexInWorld + 1,
     total: location.levelCountInWorld,
   });

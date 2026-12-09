@@ -55,7 +55,7 @@ import { createIsotopeNotation } from '../ui/IsotopeNotation';
 import { showLevelResultPanel, type LevelResultPanelOptions } from '../ui/LevelResultPanel';
 import { LessonSequence } from '../ui/lessons/LessonSequence';
 import { Mascot } from '../ui/mascot/Mascot';
-import { showConfirmDialog } from '../ui/ConfirmDialog';
+import { createLevelTopBar } from '../ui/levelFrame';
 import { MissionPanel } from '../ui/MissionPanel';
 import { createPanel } from '../ui/Panel';
 import { ParticleDispenser } from '../ui/ParticleDispenser';
@@ -63,7 +63,7 @@ import { nameParticleCount, particleAppearances } from '../ui/particleAppearance
 import { drawSceneBackground } from '../ui/SceneBackground';
 import { getVisibleBounds, isPortraitLayout } from '../ui/layout';
 import { StepGuide } from '../ui/StepGuide';
-import { createTopBar, getTopBarBottom } from '../ui/TopBar';
+import { getTopBarBottom } from '../ui/TopBar';
 import {
   describeCampaignPosition,
   describeUnlockedWorld,
@@ -377,30 +377,13 @@ export class AtomBuilderScene extends Phaser.Scene {
 
   /** Em pé: voltar (com confirmação), posição da fase e "⋯" com som e ajuda. */
   private createPortraitHeader(): void {
-    createTopBar(this, {
+    createLevelTopBar(this, {
       title: this.describeHeaderTitle(),
       titleColor: this.isDailyChallenge ? themeColors.accent : themeColors.textMuted,
-      onBack: () => this.leaveLevel(),
-      optionItems: [
-        { label: translate('options.help'), onSelect: () => this.openRecipeReminder() },
-      ],
-    });
-  }
-
-  /** Sair no meio da montagem pede confirmação: o que foi montado se perde. */
-  private leaveLevel(): void {
-    const hasStartedBuilding = particleBuildOrder.some(
-      (particleKey) => this.currentComposition[particleKey] > 0,
-    );
-    if (this.isLevelFinished || !hasStartedBuilding) {
-      this.scene.start(SceneKeys.Menu);
-      return;
-    }
-    showConfirmDialog(this, {
-      message: translate('leave.message'),
-      confirmLabel: translate('leave.confirm'),
-      cancelLabel: translate('leave.cancel'),
-      onConfirm: () => this.scene.start(SceneKeys.Menu),
+      hasUnsavedProgress: () =>
+        !this.isLevelFinished &&
+        particleBuildOrder.some((particleKey) => this.currentComposition[particleKey] > 0),
+      onHelp: () => this.openRecipeReminder(),
     });
   }
 

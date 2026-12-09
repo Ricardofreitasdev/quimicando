@@ -24,4 +24,10 @@ function markEmbeddedPage(): void {
 
 markEmbeddedPage();
 await loadGameFonts();
-watchOrientationChanges(new Phaser.Game(gameConfig));
+const game = new Phaser.Game(gameConfig);
+watchOrientationChanges(game);
+
+// Só em desenvolvimento: abrir cenas direto pelo console para conferir layouts.
+if (import.meta.env.DEV) {
+  (window as Window & { quimicandoGame?: Phaser.Game }).quimicandoGame = game;
+}
