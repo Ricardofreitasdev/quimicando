@@ -534,17 +534,27 @@ export class AtomBuilderScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
+    // Cada linha fica numa linha só: se não couber, a letra diminui (nunca quebra
+    // por cima da peça do elemento).
+    const maximumLineWidth = portraitTargetCardWidth - 32;
+    const minimumLineFontSize = 18;
     const addLine = (text: string, positionY: number, color: string, fontSize: number): void => {
-      this.add
+      const line = this.add
         .text(centerX, positionY, text, {
           fontFamily,
           fontSize: `${fontSize}px`,
           fontStyle: 'bold',
           color,
           align: 'center',
-          wordWrap: { width: portraitTargetCardWidth - 24 },
         })
         .setOrigin(0.5);
+      for (
+        let fittedFontSize = fontSize - 1;
+        line.width > maximumLineWidth && fittedFontSize >= minimumLineFontSize;
+        fittedFontSize -= 1
+      ) {
+        line.setFontSize(fittedFontSize);
+      }
     };
 
     if (this.level.presentation === 'notation') {
