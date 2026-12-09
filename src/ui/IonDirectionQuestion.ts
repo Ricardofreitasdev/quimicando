@@ -46,8 +46,8 @@ export function showIonDirectionQuestion(
   const { contentWidth, gap, primaryButtonHeight, wideGap } = portraitMetrics;
   const portraitPanelBottom = bottom - wideGap;
   const portraitPanelTop = portraitPanelBottom - portraitQuestionPanelHeight;
-  const panelCenterY = byOrientation(345, (portraitPanelTop + portraitPanelBottom) / 2);
-  const panelHeight = byOrientation(350, portraitPanelBottom - portraitPanelTop);
+  const panelCenterY = byOrientation(560, (portraitPanelTop + portraitPanelBottom) / 2);
+  const panelHeight = byOrientation(200, portraitPanelBottom - portraitPanelTop);
   const panelWidth = byOrientation(620, contentWidth);
   const panelPadding = 24;
   const questionObjects: QuestionObject[] = [];
@@ -79,21 +79,21 @@ export function showIonDirectionQuestion(
   const portraitHeroY = (top + 150 + portraitPanelTop) / 2 - 40;
   keep(
     scene.add
-      .text(centerX, byOrientation(panelCenterY - 80, portraitHeroY), options.ionSymbol, {
+      .text(centerX, byOrientation(260, portraitHeroY), options.ionSymbol, {
         fontFamily,
-        fontSize: byOrientation('110px', '200px'),
+        fontSize: byOrientation('160px', '200px'),
         fontStyle: 'bold',
         color: themeColors.primary,
         padding: { x: 24, y: 24 },
       })
       .setOrigin(0.5),
   );
-  if (isPortrait) {
+  {
     keep(
       scene.add
-        .text(centerX, portraitHeroY + 140, options.elementName, {
+        .text(centerX, byOrientation(380, portraitHeroY + 140), options.elementName, {
           fontFamily,
-          fontSize: `${portraitFontSizes.body}px`,
+          fontSize: `${byOrientation(26, portraitFontSizes.body)}px`,
           fontStyle: '700',
           color: themeColors.textSecondary,
         })
@@ -130,7 +130,7 @@ export function showIonDirectionQuestion(
 
   const portraitAnswerWidth = (panelWidth - panelPadding * 2 - gap) / 2;
   const answersY = byOrientation(
-    panelCenterY + 95,
+    panelCenterY + 30,
     portraitPanelBottom - panelPadding - primaryButtonHeight / 2,
   );
   {
@@ -138,7 +138,7 @@ export function showIonDirectionQuestion(
       scene.add
         .text(
           centerX,
-          answersY - byOrientation(62, primaryButtonHeight / 2 + 36),
+          answersY - byOrientation(60, primaryButtonHeight / 2 + 36),
           translate('question.prompt'),
           {
             fontFamily,

@@ -177,6 +177,7 @@ export class LessonSequence {
     if (this.options.isOverlay) {
       this.cardContent.setDepth(overlayDepth + 1);
     }
+    this.centerCardContentVertically(this.cardContent);
     this.cardContent.setAlpha(0).setX(40);
     this.scene.tweens.add({
       targets: this.cardContent,
@@ -202,6 +203,23 @@ export class LessonSequence {
     this.scene.tweens.killTweensOf(this.cardContent.list);
     this.cardContent.destroy();
     this.cardContent = undefined;
+  }
+
+  /**
+   * Em pé, o bloco ilustração + texto fica centrado no cartão: a sobra vira
+   * margem igual em cima e embaixo, nunca um vazio só no pé.
+   */
+  private centerCardContentVertically(cardContent: Phaser.GameObjects.Container): void {
+    if (!isPortraitLayout()) {
+      return;
+    }
+    const geometry = getLessonCardGeometry();
+    const contentBounds = cardContent.getBounds();
+    const cardTop = geometry.centerY - geometry.height / 2;
+    const centeredShift = geometry.centerY - contentBounds.centerY;
+    // Nunca sobe além da margem de cima do cartão.
+    const shift = Math.max(centeredShift, cardTop + 40 - contentBounds.top);
+    cardContent.setY(cardContent.y + Math.max(0, shift));
   }
 
   private finish(): void {

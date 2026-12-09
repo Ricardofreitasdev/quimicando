@@ -31,6 +31,7 @@ const landscapeTileGap = 8;
 const portraitTileGap = 8;
 const landscapeGridTopY = 200;
 const landscapeTileSize = 84;
+const landscapeDetailTileSize = 110;
 const periodCount = 4;
 const progressBarHeight = 16;
 const maximumDetailTileSize = 150;
@@ -51,10 +52,17 @@ export class AlbumScene extends Phaser.Scene {
   /** Em pé: nome do elemento em destaque, acima da curiosidade. */
   private detailTitleText?: Phaser.GameObjects.Text;
   private detailCard?: {
-    readonly centerX: number;
-    readonly topY: number;
+    readonly tileX: number;
+    readonly tileY: number;
     readonly tileSize: number;
+    readonly topY: number;
+    readonly height: number;
+    /** Em pé: peça, nome e texto empilhados e centrados (recalculado a cada toque). */
+    readonly isStacked: boolean;
   };
+  /** Peças da grade por símbolo, para marcar a que está aberta. */
+  private albumTiles = new Map<string, Phaser.GameObjects.Container>();
+  private selectionOutline?: Phaser.GameObjects.Graphics;
   private detailTile?: Phaser.GameObjects.Container;
 
   constructor() {
@@ -66,6 +74,8 @@ export class AlbumScene extends Phaser.Scene {
     this.detailCard = undefined;
     this.detailTile = undefined;
     this.detailTitleText = undefined;
+    this.albumTiles = new Map();
+    this.selectionOutline = undefined;
     drawSceneBackground(this);
     const centerX = getDesignCenter().x;
     const discoveredSymbols = new Set(saveService.loadProgress().discoveredElementSymbols);
@@ -104,19 +114,12 @@ export class AlbumScene extends Phaser.Scene {
     const gridBottomY = getGridTopY() + periodCount * (this.tileSize() + this.tileGap());
     const detailTopY = isPortrait
       ? this.createPortraitProgress(gridBottomY + 32, discoveredSymbols)
-      : 600;
+      : 0;
     if (isPortrait) {
       this.createPortraitDetailCard(detailTopY, discoveredSymbols);
     } else {
-      this.detailText = this.add
-        .text(centerX, detailTopY, translate('album.selectHint'), {
-          fontFamily,
-          fontSize: '24px',
-          color: themeColors.textMuted,
-          align: 'center',
-          wordWrap: { width: 1000 },
-        })
-        .setOrigin(0.5);
+      // Deitado, o topo da grade é o centro da primeira linha: desconta meia peça.
+      this.createLandscapeDetailCard(gridBottomY - landscapeTileSize / 2 + 14, discoveredSymbols);
     }
 
     if (!isPortrait) {
@@ -145,7 +148,14 @@ export class AlbumScene extends Phaser.Scene {
     });
     // Telas baixas (iPhone SE): a peça encolhe para a curiosidade caber.
     const tileSize = Phaser.Math.Clamp(cardHeight - 320, 80, maximumDetailTileSize);
-    this.detailCard = { centerX, topY, tileSize };
+    this.detailCard = {
+      tileX: centerX,
+      tileY: topY + 40 + tileSize / 2,
+      tileSize,
+      topY,
+      height: cardHeight,
+      isStacked: true,
+    };
     this.detailTitleText = this.add
       .text(centerX, topY + 40 + tileSize + 44, '', {
         fontFamily,
@@ -172,25 +182,69 @@ export class AlbumScene extends Phaser.Scene {
     }
   }
 
-  /** Peça grande no alto da carta (em pé), trocada a cada toque. */
+  /**
+   * Deitado: painel horizontal na largura da grade, com a peça à esquerda e o
+   * nome e a curiosidade à direita.
+   */
+  private createLandscapeDetailCard(topY: number, discoveredSymbols: ReadonlySet<string>): void {
+    const gridWidth =
+      mainGroupColumnCount * (landscapeTileSize + landscapeTileGap) - landscapeTileGap;
+    const centerX = getDesignCenter().x;
+    const left = centerX - gridWidth / 2;
+    const cardHeight = landscapeDetailTileSize + 40;
+    createPanel(this, centerX, topY + cardHeight / 2, gridWidth, cardHeight, {
+      cornerRadius: 24,
+      surfaceAlpha: 1,
+    });
+    const tileX = left + 28 + landscapeDetailTileSize / 2;
+    const textLeft = tileX + landscapeDetailTileSize / 2 + 28;
+    this.detailCard = {
+      tileX,
+      tileY: topY + cardHeight / 2,
+      tileSize: landscapeDetailTileSize,
+      topY,
+      height: cardHeight,
+      isStacked: false,
+    };
+    this.detailTitleText = this.add
+      .text(textLeft, topY + 24, '', {
+        fontFamily,
+        fontSize: '30px',
+        fontStyle: '800',
+        color: themeColors.primary,
+      })
+      .setOrigin(0, 0);
+    this.detailText = this.add
+      .text(textLeft, topY + 66, translate('album.selectHint'), {
+        fontFamily,
+        fontSize: '20px',
+        color: themeColors.textMuted,
+        lineSpacing: 4,
+        wordWrap: { width: left + gridWidth - 28 - textLeft },
+      })
+      .setOrigin(0, 0);
+    const lastDiscovered = [...elementDefinitions]
+      .filter((element) => discoveredSymbols.has(element.symbol))
+      .sort((first, second) => second.atomicNumber - first.atomicNumber)[0];
+    if (lastDiscovered !== undefined) {
+      this.showElementDetail(lastDiscovered, true);
+    }
+  }
+
+  /** Peça grande da carta de detalhe, trocada a cada toque. */
   private showDetailTile(element: ElementDefinition, isDiscovered: boolean): void {
     if (this.detailCard === undefined) {
       return;
     }
     this.detailTile?.destroy();
-    this.detailTile = createElementTile(
-      this,
-      this.detailCard.centerX,
-      this.detailCard.topY + 40 + this.detailCard.tileSize / 2,
-      {
-        size: this.detailCard.tileSize,
-        symbol: isDiscovered ? element.symbol : '?',
-        atomicNumber: element.atomicNumber,
-        accentColor: themeColors.primary,
-        isDimmed: !isDiscovered,
-        appearance: 'filled',
-      },
-    );
+    this.detailTile = createElementTile(this, this.detailCard.tileX, this.detailCard.tileY, {
+      size: this.detailCard.tileSize,
+      symbol: isDiscovered ? element.symbol : '?',
+      atomicNumber: element.atomicNumber,
+      accentColor: themeColors.primary,
+      isDimmed: !isDiscovered,
+      appearance: 'filled',
+    });
   }
 
   /**
@@ -296,6 +350,7 @@ export class AlbumScene extends Phaser.Scene {
       minimumNumberFontSize: byOrientation(0, portraitMinimumNumberFontSize),
     });
 
+    this.albumTiles.set(element.symbol, tile);
     tile.setInteractive({ useHandCursor: true });
     tile.on('pointerup', () => this.showElementDetail(element, isDiscovered));
   }
@@ -307,21 +362,59 @@ export class AlbumScene extends Phaser.Scene {
     return group - firstGroupAfterTransitionMetals + 2;
   }
 
+  /** Contorno ciano na peça aberta da grade (só uma por vez). */
+  private markSelectedTile(symbol: string): void {
+    const tile = this.albumTiles.get(symbol);
+    if (tile === undefined) {
+      return;
+    }
+    const size = this.tileSize() + 6;
+    this.selectionOutline?.destroy();
+    this.selectionOutline = this.add
+      .graphics({ x: tile.x, y: tile.y })
+      .lineStyle(3, toColorNumber(themeColors.primary), 1)
+      .strokeRoundedRect(-size / 2, -size / 2, size, size, 14);
+  }
+
+  /**
+   * Em pé, a peça, o nome e a curiosidade ficam centrados na carta: o texto
+   * muda de tamanho a cada elemento, então o bloco é recalculado a cada toque.
+   */
+  private centerDetailCardContent(): void {
+    const card = this.detailCard;
+    if (
+      card === undefined ||
+      !card.isStacked ||
+      this.detailTitleText === undefined ||
+      this.detailText === undefined
+    ) {
+      return;
+    }
+    const titleGap = 44;
+    const textGap = 24;
+    const titleHeight = this.detailTitleText.text === '' ? 0 : this.detailTitleText.height;
+    const blockHeight = card.tileSize + titleGap + titleHeight + textGap + this.detailText.height;
+    const blockTop = card.topY + Math.max(32, (card.height - blockHeight) / 2);
+    this.detailTile?.setY(blockTop + card.tileSize / 2);
+    this.detailTitleText.setY(blockTop + card.tileSize + titleGap + titleHeight / 2 - 10);
+    this.detailText.setY(blockTop + card.tileSize + titleGap + titleHeight + textGap - 10);
+  }
+
   private showElementDetail(element: ElementDefinition, isDiscovered: boolean): void {
+    this.markSelectedTile(element.symbol);
     this.showDetailTile(element, isDiscovered);
     if (!isDiscovered) {
       this.detailTitleText?.setText('');
       this.detailText?.setText(translate('album.locked')).setColor(themeColors.textMuted);
-      return;
-    }
-    const title = `${localize(element.name)} (${element.symbol})`;
-    if (this.detailTitleText !== undefined) {
+    } else if (this.detailTitleText !== undefined) {
       this.detailTitleText.setText(localize(element.name));
       this.detailText?.setText(localize(element.curiosity)).setColor(themeColors.textPrimary);
-      return;
+    } else {
+      const title = `${localize(element.name)} (${element.symbol})`;
+      this.detailText
+        ?.setText(`${title}\n${localize(element.curiosity)}`)
+        .setColor(themeColors.textPrimary);
     }
-    this.detailText
-      ?.setText(`${title}\n${localize(element.curiosity)}`)
-      .setColor(themeColors.textPrimary);
+    this.centerDetailCardContent();
   }
 }

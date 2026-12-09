@@ -335,7 +335,6 @@ export interface LessonCardGeometry {
 }
 
 /** Altura mínima do cartão em pé (tela baixa); o que sobrar vira espaço extra. */
-const portraitCompactCardHeight = 740;
 /** Teto do cartão em pé: acima disso o texto não ocupa e sobra vazio dentro. */
 const portraitMaximumCardHeight = 820;
 
@@ -354,7 +353,6 @@ export function getLessonCardGeometry(): LessonCardGeometry {
     // a sobra vira respiro em volta, não um vazio dentro do cartão.
     const height = Math.min(availableHeight, portraitMaximumCardHeight);
     const cardTop = availableTop + (availableHeight - height) / 2;
-    const extraHeight = Math.max(0, height - portraitCompactCardHeight);
     const cardLeft = centerX - width / 2;
     return {
       centerX,
@@ -362,9 +360,9 @@ export function getLessonCardGeometry(): LessonCardGeometry {
       width,
       height,
       illustrationX: centerX,
-      illustrationY: cardTop + 150 + extraHeight * 0.4,
+      illustrationY: cardTop + 150,
       textLeft: cardLeft + 30,
-      textTop: cardTop + 340 + extraHeight * 0.5,
+      textTop: cardTop + 340,
       textWidth: width - 60,
       progressDotsY,
       buttonsY,

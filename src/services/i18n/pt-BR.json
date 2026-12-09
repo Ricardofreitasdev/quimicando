@@ -219,7 +219,7 @@
   "bond.legend.freeElectron": "elétron para compartilhar",
   "bond.legend.lonePair": "par não ligante",
   "bond.legend.bond": "traço = par compartilhado",
-  "bond.hint.ionic": "Toque no metal e depois no ametal (ou arraste de um para o outro).",
+  "bond.hint.ionic": "Toque no metal e depois no ametal, ou arraste.",
   "bond.hint.covalent": "Toque em dois átomos para ligar. Toque na ligação para tirar um traço.",
   "bond.reset": "Recomeçar",
   "bond.count.one": "1 ligação",
