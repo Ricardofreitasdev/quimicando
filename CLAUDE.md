@@ -60,7 +60,7 @@ tests/domain/
 - `monetizacao-anuncios`: posicionamento de anúncios, SDKs, conformidade.
 - `designer-marca-games`: nome, logo, ícones, identidade visual.
 
-Agente (`.claude/agents/`): `revisor-gamificacao` audita se o jogo segue a skill de gamificação, é divertido e motiva a continuar (só leitura).
+Agentes (`.claude/agents/`, só leitura): `revisor-gamificacao` audita se o jogo segue a skill de gamificação; `especialista-ux-mobile` planeja a experiência no celular; `especialista-interface-visual` avalia o visual pelas capturas de `npm run screens` (precisa de `npm run dev`).
 
 Fluxo para uma fase ou mecânica nova: `especialista-gamificacao` desenha, `professor-quimica` valida o conteúdo, `dev-phaser` implementa.
 
@@ -83,5 +83,7 @@ Fluxo para uma fase ou mecânica nova: `especialista-gamificacao` desenha, `prof
 - [x] Mundo 4 (Química do Carbono): 16 fases de montar cadeia e dar nome (alcanos, alcenos, alcinos, posição, metil), 7 lições, cena `CarbonChainScene`, visuais esmeralda e diamante do Bóris. Design em `docs/design/mundo-4-carbono.md`.
 - [x] Layout retrato (celular em pé): área de design 720×1280, troca automática ao girar (`src/ui/layout.ts`).
 - [x] Deploy: `vercel.json` (Vite, `dist`) e `.env.production` com a URL pública.
+- [x] UX mobile (agente `especialista-ux-mobile`, plano em `docs/design/ux-mobile.md`): fases A–D (toque, área de design em pé, telas em pé, canvas nítido, vibração, aviso de girar, tela de carregamento).
+- [x] Revisão visual (agente `especialista-interface-visual`, capturas com `npm run screens`): hierarquia de material (tokens `surfaceRaised`/`surfaceSunken`/`borderStrong`), botão principal magenta preenchido, papéis de cor (magenta ação, amarelo recompensa, lima acerto, violeta elétron recebido, prata metal), glow só no logo e nas estrelas.
 - [ ] MVP polimento: registrar domínio.
 - [ ] Pendentes da revisão: fase reversa, revisão espaçada (registrar erros), combo, analytics anônimo (LGPD).
