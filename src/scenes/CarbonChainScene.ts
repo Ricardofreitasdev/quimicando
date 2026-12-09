@@ -30,6 +30,7 @@ import { isLevelCompleted, recordLevelCompletion } from '../domain/progression/P
 import { calculateStarRating } from '../domain/progression/starRating';
 import { localize, translate, type TranslationKey } from '../services/i18n/i18n';
 import { saveService, soundService, toggleSoundMuted } from '../services/serviceRegistry';
+import { createBondTouchZone } from '../ui/bondTouchZone';
 import { createButton } from '../ui/Button';
 import { ChoiceChip } from '../ui/carbon/ChoiceChip';
 import { byOrientation } from '../ui/layout';
@@ -160,8 +161,9 @@ const buildGridSize = { columns: 7, rows: 3 };
 const startingCell: GridCell = { column: 1, row: 1 };
 const resultPanelDelayMilliseconds = 900;
 const bondLineSpacing = 9;
-const bondTouchAreaSize = 50;
 const ghostRadius = 22;
+/** O encaixe vazio aceita toque na célula inteira, menos uma folga entre células. */
+const ghostTouchMargin = 8;
 const cheerKeys = ['mascot.cheer.first', 'mascot.cheer.second', 'mascot.cheer.third'] as const;
 
 const prefixKeys = [
@@ -584,10 +586,7 @@ export class CarbonChainScene extends Phaser.Scene {
           );
       }
       if (this.isBuildTask) {
-        const touchArea = this.add
-          .zone((from.x + to.x) / 2, (from.y + to.y) / 2, bondTouchAreaSize, bondTouchAreaSize)
-          .setInteractive({ useHandCursor: true })
-          .setDepth(5);
+        const touchArea = createBondTouchZone(this, from, to, this.layout.carbonRadius).setDepth(5);
         touchArea.on('pointerup', () => this.changeBondOrder(bondIndex));
         this.chainObjects.push(touchArea);
       }
@@ -624,7 +623,14 @@ export class CarbonChainScene extends Phaser.Scene {
       const position = this.locateCell(openCell.cell);
       const ghost = this.add
         .circle(position.x, position.y, ghostRadius, toColorNumber(themeColors.success), 0.08)
-        .setStrokeStyle(2, toColorNumber(themeColors.success), 0.7)
+        .setStrokeStyle(2, toColorNumber(themeColors.success), 0.7);
+      const ghostTouchArea = this.add
+        .zone(
+          position.x,
+          position.y,
+          this.activeGrid.cellWidth - ghostTouchMargin,
+          this.activeGrid.cellHeight - ghostTouchMargin,
+        )
         .setInteractive({ useHandCursor: true });
       const plusText = this.add
         .text(position.x, position.y, '+', {
@@ -634,8 +640,8 @@ export class CarbonChainScene extends Phaser.Scene {
           color: themeColors.success,
         })
         .setOrigin(0.5);
-      ghost.on('pointerup', () => this.placeCarbon(openCell));
-      this.chainObjects.push(ghost, plusText);
+      ghostTouchArea.on('pointerup', () => this.placeCarbon(openCell));
+      this.chainObjects.push(ghost, plusText, ghostTouchArea);
       if (openCell === hintedCell) {
         this.hintTweens.push(
           this.tweens.add({

@@ -29,13 +29,14 @@ import { isLevelCompleted, recordLevelCompletion } from '../domain/progression/P
 import { calculateStarRating } from '../domain/progression/starRating';
 import { localize, translate, type TranslationKey } from '../services/i18n/i18n';
 import { saveService, soundService, toggleSoundMuted } from '../services/serviceRegistry';
-import { BondAtomView, bondAtomRadius } from '../ui/bond/BondAtomView';
+import { BondAtomView, bondAtomRadius, bondAtomTouchAreaSize } from '../ui/bond/BondAtomView';
 import {
   findNearestSide,
   layoutCovalentDots,
   layoutIonicDots,
   type LewisSide,
 } from '../ui/bond/lewisDotLayout';
+import { createBondTouchZone } from '../ui/bondTouchZone';
 import { createButton } from '../ui/Button';
 import { byOrientation } from '../ui/layout';
 import { LessonSequence } from '../ui/lessons/LessonSequence';
@@ -136,7 +137,6 @@ const portraitLayout: BondBuilderLayout = {
 const resultPanelDelayMilliseconds = 900;
 const electronFlightMilliseconds = 350;
 const bondLineSpacing = 10;
-const bondTouchAreaSize = 56;
 const cheerKeys = ['mascot.cheer.first', 'mascot.cheer.second', 'mascot.cheer.third'] as const;
 
 interface BondAtom {
@@ -716,9 +716,9 @@ export class BondBuilderScene extends Phaser.Scene {
             to.y - unitY * trim + unitX * offset,
           );
       }
-      const touchArea = this.add
-        .zone((from.x + to.x) / 2, (from.y + to.y) / 2, bondTouchAreaSize, bondTouchAreaSize)
-        .setInteractive({ useHandCursor: true });
+      // A área da ligação começa onde termina a área de toque dos átomos.
+      const atomTouchHalfSize = (bondAtomTouchAreaSize / 2) * this.moleculeScale;
+      const touchArea = createBondTouchZone(this, from, to, atomTouchHalfSize);
       touchArea.on('pointerup', () => this.weakenBond(bond));
       return touchArea;
     });

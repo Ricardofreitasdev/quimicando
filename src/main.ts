@@ -15,5 +15,13 @@ async function loadGameFonts(): Promise<void> {
   }
 }
 
+/** Em portais (Poki, CrazyGames) o jogo roda num iframe: a página mostra só o jogo. */
+function markEmbeddedPage(): void {
+  if (window.self !== window.top) {
+    document.documentElement.classList.add('is-embedded');
+  }
+}
+
+markEmbeddedPage();
 await loadGameFonts();
 watchOrientationChanges(new Phaser.Game(gameConfig));

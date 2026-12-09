@@ -6,7 +6,7 @@ export const bondAtomRadius = 44;
 const dotDistanceFromCenter = 62;
 const pairSpacing = 16;
 const dotRadius = 6;
-const touchAreaSize = 130;
+export const bondAtomTouchAreaSize = 130;
 
 const dotColorByKind: Readonly<Record<LewisDotKind, string>> = {
   electron: themeColors.electron,
@@ -63,7 +63,7 @@ export class BondAtomView extends Phaser.GameObjects.Container {
     this.setScale(options.scale);
     scene.add.existing(this);
 
-    const scaledTouchAreaSize = touchAreaSize * options.scale;
+    const scaledTouchAreaSize = bondAtomTouchAreaSize * options.scale;
     this.touchArea = scene.add
       .zone(positionX, positionY, scaledTouchAreaSize, scaledTouchAreaSize)
       .setInteractive({ useHandCursor: true });

@@ -22,9 +22,15 @@ export interface ScreenPoint {
 }
 
 const dispenserRadius = 32;
-const draggedParticleRadius = 14;
-const tapDistanceThreshold = 12;
+const draggedParticleRadius = 22;
+/** A partícula arrastada fica acima do dedo, para o jogador vê-la. */
+const draggedParticleOffsetY = -70;
+/** Abaixo disso o gesto é um toque: um dedo sempre treme um pouco. */
+const tapDistanceThreshold = 24;
+/** Área de toque invisível da fonte e do −, maior que o desenho. */
+const touchAreaSize = 100;
 const flyToAtomMilliseconds = 140;
+const returnToSourceMilliseconds = 200;
 const sourceOffsetX = -100;
 const removeButtonOffsetX = 110;
 const dimmedAlpha = 0.45;
@@ -70,9 +76,11 @@ export class ParticleDispenser extends Phaser.GameObjects.Container {
     );
     const particleSource = scene.add
       .circle(sourceOffsetX, 0, dispenserRadius, particleColor)
-      .setStrokeStyle(3, 0xffffff, 0.7)
+      .setStrokeStyle(3, 0xffffff, 0.7);
+    const sourceTouchArea = scene.add
+      .zone(sourceOffsetX, 0, touchAreaSize, touchAreaSize)
       .setInteractive({ useHandCursor: true });
-    particleSource.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.startDrag(pointer));
+    sourceTouchArea.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.startDrag(pointer));
 
     const chargeSymbolText = scene.add
       .text(sourceOffsetX, 0, options.appearance.chargeSymbol, {
@@ -105,17 +113,19 @@ export class ParticleDispenser extends Phaser.GameObjects.Container {
         backgroundColor: themeColors.border,
         padding: { x: 14, y: 0 },
       })
-      .setOrigin(0.5)
+      .setOrigin(0.5);
+    const removeTouchArea = scene.add
+      .zone(removeButtonOffsetX, 0, touchAreaSize, touchAreaSize)
       .setInteractive({ useHandCursor: true });
-    removeButton.on('pointerdown', () => {
+    removeTouchArea.on('pointerdown', () => {
       if (!this.isEnabled) {
         return;
       }
       options.onRemove();
       this.startRepeating(() => options.onRemove());
     });
-    removeButton.on('pointerup', () => this.stopRepeating());
-    removeButton.on('pointerout', () => this.stopRepeating());
+    removeTouchArea.on('pointerup', () => this.stopRepeating());
+    removeTouchArea.on('pointerout', () => this.stopRepeating());
 
     this.add([
       this.highlightRing,
@@ -125,6 +135,8 @@ export class ParticleDispenser extends Phaser.GameObjects.Container {
       labelText,
       this.countText,
       removeButton,
+      sourceTouchArea,
+      removeTouchArea,
     ]);
     scene.add.existing(this);
   }
@@ -204,9 +216,15 @@ export class ParticleDispenser extends Phaser.GameObjects.Container {
     const startX = pointer.worldX;
     const startY = pointer.worldY;
     const draggedParticle = this.scene.add
-      .circle(startX, startY, draggedParticleRadius, toColorNumber(this.options.appearance.color))
+      .circle(
+        startX,
+        startY + draggedParticleOffsetY,
+        draggedParticleRadius,
+        toColorNumber(this.options.appearance.color),
+      )
       .setStrokeStyle(2, 0xffffff, 0.8)
       .setDepth(100);
+    const dropTargetRing = this.createDropTargetRing();
 
     let isHoldingToRepeat = false;
     const holdTimer = this.scene.time.delayedCall(holdDelayMilliseconds, () => {
@@ -217,7 +235,11 @@ export class ParticleDispenser extends Phaser.GameObjects.Container {
     });
 
     const followPointer = (movingPointer: Phaser.Input.Pointer): void => {
-      draggedParticle.setPosition(movingPointer.worldX, movingPointer.worldY);
+      draggedParticle.setPosition(
+        movingPointer.worldX,
+        movingPointer.worldY + draggedParticleOffsetY,
+      );
+      dropTargetRing.setVisible(this.isInsideDropTarget(draggedParticle.x, draggedParticle.y));
       const movedDistance = Phaser.Math.Distance.Between(
         startX,
         startY,
@@ -234,6 +256,7 @@ export class ParticleDispenser extends Phaser.GameObjects.Container {
       this.scene.input.off(Phaser.Input.Events.POINTER_UP, releaseParticle);
       this.scene.input.off(Phaser.Input.Events.POINTER_UP_OUTSIDE, releaseParticle);
       holdTimer.remove();
+      dropTargetRing.destroy();
       if (isHoldingToRepeat) {
         this.stopRepeating();
         return;
@@ -246,10 +269,10 @@ export class ParticleDispenser extends Phaser.GameObjects.Container {
         releasedPointer.worldY,
       );
       const wasTap = dragDistance < tapDistanceThreshold;
-      if (wasTap || this.isInsideDropTarget(releasedPointer.worldX, releasedPointer.worldY)) {
+      if (wasTap || this.isInsideDropTarget(draggedParticle.x, draggedParticle.y)) {
         this.flyIntoAtom(draggedParticle);
       } else {
-        this.fadeOut(draggedParticle);
+        this.returnToSource(draggedParticle);
       }
     };
 
@@ -301,9 +324,34 @@ export class ParticleDispenser extends Phaser.GameObjects.Container {
     this.flyIntoAtom(flyingParticle);
   }
 
-  private isInsideDropTarget(pointerX: number, pointerY: number): boolean {
+  private isInsideDropTarget(particleX: number, particleY: number): boolean {
     const { positionX, positionY, radius } = this.options.dropTarget;
-    return Phaser.Math.Distance.Between(pointerX, pointerY, positionX, positionY) <= radius;
+    return Phaser.Math.Distance.Between(particleX, particleY, positionX, positionY) <= radius;
+  }
+
+  /** Anel no átomo que acende quando soltar ali conta a partícula. */
+  private createDropTargetRing(): Phaser.GameObjects.Arc {
+    const { positionX, positionY, radius } = this.options.dropTarget;
+    return this.scene.add
+      .circle(positionX, positionY, radius)
+      .setStrokeStyle(4, toColorNumber(this.options.appearance.color), 0.6)
+      .setDepth(90)
+      .setVisible(false);
+  }
+
+  /** Soltou fora do átomo: a partícula volta para a fonte em vez de sumir. */
+  private returnToSource(draggedParticle: Phaser.GameObjects.Arc): void {
+    const sourcePoint = this.getSourcePoint();
+    this.scene.tweens.add({
+      targets: draggedParticle,
+      x: sourcePoint.x,
+      y: sourcePoint.y,
+      scale: 0.5,
+      alpha: 0,
+      duration: returnToSourceMilliseconds,
+      ease: 'Quad.easeIn',
+      onComplete: () => draggedParticle.destroy(),
+    });
   }
 
   /** Conta a partícula na hora; o voo até o átomo é só visual. */

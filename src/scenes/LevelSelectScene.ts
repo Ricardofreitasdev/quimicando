@@ -21,7 +21,7 @@ import { translate } from '../services/i18n/i18n';
 import { saveService, soundService } from '../services/serviceRegistry';
 import { createButton, type Button } from '../ui/Button';
 import { formatNuclideLabel } from '../ui/ionText';
-import { byOrientation, getDesignCenter } from '../ui/layout';
+import { byOrientation, getDesignCenter, isPortraitLayout } from '../ui/layout';
 import { translateSkinName } from '../ui/mascot/skinNames';
 import { drawSceneBackground } from '../ui/SceneBackground';
 import { startCampaignLevel } from './campaignNavigation';
@@ -34,7 +34,12 @@ export interface LevelSelectSceneData {
 }
 
 const cellHeight = 105;
-const gridTop = 238;
+const tabRowY = 180;
+/** No celular em pé as abas ficam em grade 2×2, e a grade de fases desce uma linha. */
+const portraitTabColumns = 2;
+const portraitTabWidth = 320;
+const portraitTabRowSpacing = 84;
+const tabGap = 16;
 const maximumStarsPerLevel = 3;
 const levelCountsByWorld = campaignWorlds.map((world) => world.levels.length);
 
@@ -131,15 +136,17 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   private createWorldTabs(progress: PlayerProgress): void {
-    const tabSpacing = 220;
-    campaignWorlds.forEach((world, worldIndex) => {
+    const tabs = campaignWorlds.map((world, worldIndex) => {
       const isSelected = worldIndex === this.selectedWorldIndex;
-      const tabX =
-        getDesignCenter().x + (worldIndex - (campaignWorlds.length - 1) / 2) * tabSpacing;
-      const tab: Button = createButton(this, tabX, 180, {
-        label: `${worldIndex + 1}. ${translate(`world.${world.id}.name`)}`,
+      const worldName = byOrientation(
+        translate(`world.${world.id}.name`),
+        translate(`world.${world.id}.shortName`),
+      );
+      const tab: Button = createButton(this, 0, tabRowY, {
+        label: `${worldIndex + 1}. ${worldName}`,
         variant: isSelected ? 'accent' : 'secondary',
         fontSize: 24,
+        minWidth: byOrientation(0, portraitTabWidth),
         onClick: () => {
           soundService.playClick();
           const sceneData: LevelSelectSceneData = { worldIndex };
@@ -149,7 +156,13 @@ export class LevelSelectScene extends Phaser.Scene {
       if (!this.isWorldUnlocked(worldIndex, progress)) {
         tab.setAlpha(0.5);
       }
+      return tab;
     });
+    if (isPortraitLayout()) {
+      placeTabsInGrid(tabs);
+    } else {
+      placeTabsInRow(tabs);
+    }
   }
 
   private describeNextSkinGoal(totalStars: number): string {
@@ -193,6 +206,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const row = Math.floor(levelIndexInWorld / columnCount);
     const cellX =
       getDesignCenter().x - gridWidth / 2 + cellWidth / 2 + column * (cellWidth + cellGap);
+    const gridTop = byOrientation(238, 238 + portraitTabRowSpacing);
     const cellY = gridTop + cellHeight / 2 + row * (cellHeight + cellGap);
 
     const borderColorByState: Readonly<Record<LevelCellState, string>> = {
@@ -249,15 +263,48 @@ export class LevelSelectScene extends Phaser.Scene {
         ease: 'Sine.easeInOut',
       });
     }
+    // Só abre a fase se o toque começou nesta célula.
+    let isPressed = false;
     background
       .setInteractive({ useHandCursor: true })
-      .on('pointerup', () => this.startLevel(campaignIndex));
+      .on('pointerdown', () => {
+        isPressed = true;
+      })
+      .on('pointerout', () => {
+        isPressed = false;
+      })
+      .on('pointerup', () => {
+        if (isPressed) {
+          this.startLevel(campaignIndex);
+        }
+      });
   }
 
   private startLevel(campaignIndex: number): void {
     soundService.playClick();
     startCampaignLevel(this, campaignIndex);
   }
+}
+
+/** Paisagem: abas lado a lado, espaçadas pela largura real de cada uma. */
+function placeTabsInRow(tabs: readonly Button[]): void {
+  const rowWidth =
+    tabs.reduce((totalWidth, tab) => totalWidth + tab.width, 0) + (tabs.length - 1) * tabGap;
+  let tabLeft = getDesignCenter().x - rowWidth / 2;
+  for (const tab of tabs) {
+    tab.setX(tabLeft + tab.width / 2);
+    tabLeft += tab.width + tabGap;
+  }
+}
+
+/** Retrato: abas de largura fixa em grade 2×2. */
+function placeTabsInGrid(tabs: readonly Button[]): void {
+  tabs.forEach((tab, tabIndex) => {
+    const column = tabIndex % portraitTabColumns;
+    const row = Math.floor(tabIndex / portraitTabColumns);
+    const columnOffset = (column - (portraitTabColumns - 1) / 2) * (portraitTabWidth + tabGap);
+    tab.setPosition(getDesignCenter().x + columnOffset, tabRowY + row * portraitTabRowSpacing);
+  });
 }
 
 /** Rótulo da fase na grade: núcleo (Mundos 1 e 2) ou fórmula (Mundos 3 e 4). */

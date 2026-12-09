@@ -1,7 +1,13 @@
 import Phaser from 'phaser';
 import { fontFamily, themeColors, toColorNumber } from '../../config/theme';
+import { byOrientation } from '../layout';
 
 const chipHeight = 54;
+/**
+ * A área de toque cresce na vertical; o desenho não muda. Em paisagem as linhas de
+ * peças estão a 68 de distância, então a área não pode passar disso.
+ */
+const chipTouchHeightByOrientation = { landscape: 64, portrait: 80 } as const;
 const cornerRadius = 14;
 
 export interface ChoiceChipOptions {
@@ -38,7 +44,15 @@ export class ChoiceChip extends Phaser.GameObjects.Container {
     this.setSelected(false);
     scene.add.existing(this);
     scene.add
-      .zone(positionX, positionY, options.width, chipHeight)
+      .zone(
+        positionX,
+        positionY,
+        options.width,
+        byOrientation(
+          chipTouchHeightByOrientation.landscape,
+          chipTouchHeightByOrientation.portrait,
+        ),
+      )
       .setInteractive({ useHandCursor: true })
       .on('pointerup', options.onSelect);
   }

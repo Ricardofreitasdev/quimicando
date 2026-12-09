@@ -9,6 +9,8 @@ export interface ButtonOptions {
   readonly variant?: ButtonVariant;
   readonly fontSize?: number;
   readonly minWidth?: number;
+  /** Lado mínimo da área de toque, maior que o desenho se preciso. */
+  readonly minimumTouchSize?: number;
 }
 
 interface VariantStyle {
@@ -40,6 +42,8 @@ const horizontalPadding = 28;
 const verticalPadding = 12;
 const edgeDepth = 5;
 const cornerRadius = 16;
+/** 96 de design viram cerca de 44 a 48 pt num celular em pé: o mínimo para o dedo. */
+export const defaultMinimumTouchSize = 96;
 
 /** Botão neon arredondado com "borda 3D" que afunda ao ser pressionado. */
 export class Button extends Phaser.GameObjects.Container {
@@ -48,11 +52,15 @@ export class Button extends Phaser.GameObjects.Container {
   private readonly hitZone: Phaser.GameObjects.Zone;
   private readonly style: VariantStyle;
   private readonly minWidth: number;
+  private readonly minimumTouchSize: number;
+  /** Só conta o clique se o toque começou neste botão (soltar um arrasto aqui não clica). */
+  private isPressed = false;
 
   constructor(scene: Phaser.Scene, positionX: number, positionY: number, options: ButtonOptions) {
     super(scene, positionX, positionY);
     this.style = variantStyles[options.variant ?? 'primary'];
     this.minWidth = options.minWidth ?? 0;
+    this.minimumTouchSize = options.minimumTouchSize ?? defaultMinimumTouchSize;
 
     this.faceGraphics = scene.add.graphics();
     this.labelText = scene.add
@@ -68,11 +76,21 @@ export class Button extends Phaser.GameObjects.Container {
     this.add([this.faceGraphics, this.labelText, this.hitZone]);
     this.redraw(false);
 
-    this.hitZone.on('pointerdown', () => this.redraw(true));
-    this.hitZone.on('pointerout', () => this.redraw(false));
-    this.hitZone.on('pointerup', () => {
+    this.hitZone.on('pointerdown', () => {
+      this.isPressed = true;
+      this.redraw(true);
+    });
+    this.hitZone.on('pointerout', () => {
+      this.isPressed = false;
       this.redraw(false);
-      options.onClick();
+    });
+    this.hitZone.on('pointerup', () => {
+      const wasPressed = this.isPressed;
+      this.isPressed = false;
+      this.redraw(false);
+      if (wasPressed) {
+        options.onClick();
+      }
     });
 
     scene.add.existing(this);
@@ -107,7 +125,10 @@ export class Button extends Phaser.GameObjects.Container {
     }
 
     this.labelText.setY(pressOffset);
-    this.hitZone.setSize(width, height + edgeDepth);
+    this.hitZone.setSize(
+      Math.max(width, this.minimumTouchSize),
+      Math.max(height + edgeDepth, this.minimumTouchSize),
+    );
     this.setSize(width, height + edgeDepth);
   }
 }
